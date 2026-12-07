@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import RNBlobUtil from 'react-native-blob-util';
+import type { ModelSource } from 'react-native-executorch';
 
 import { MODEL_DOWNLOAD_BYTES } from '@/lib/model-sizes';
 import { cachedModelBytes, formatModelSize, modelCachePath } from '@/lib/model-cache';
+import { getModelDownloadSources } from '@/lib/model-sources';
 
 export type ModelInfo = {
   name: string;
 };
 
 /**
- * Prepares a task model (or a paired set of weights) only after an explicit load request.
+ * Prepares a task model only after an explicit load request.
  * Given its source and metadata, returns the load gate, setup label, on-disk
  * cache size, deletion action, and a revision for resetting task data after deletion.
- * Cache status comes from the final weights file, without downloading or a registry.
+ * Cache status comes from the cached program and any external data files.
  */
-export function useModelControls(source: string | readonly string[], info: ModelInfo) {
-  const sources = useMemo(() => (typeof source === 'string' ? [source] : source), [source]);
+export function useModelControls(source: ModelSource | readonly ModelSource[], info: ModelInfo) {
+  const sources = useMemo(() => getModelDownloadSources(source), [source]);
   const paths = useMemo(() => sources.map(modelCachePath), [sources]);
   const [loaded, setLoaded] = useState(false);
   const [prepared, setPrepared] = useState(false);

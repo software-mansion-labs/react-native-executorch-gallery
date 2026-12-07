@@ -34,7 +34,7 @@
     "react-native-audio-api": "^1.0.1",
     "react-native-blob-util": "^0.24.10",
     "react-native-enriched-markdown": "^1.1.1",
-    "react-native-executorch": "file:.local-packages/react-native-executorch-1.0.0-c17ff16f7d14.tgz",
+    "react-native-executorch": "1.0.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-keyboard-controller": "1.22.7",
     "react-native-nitro-modules": "^0.37.1",
