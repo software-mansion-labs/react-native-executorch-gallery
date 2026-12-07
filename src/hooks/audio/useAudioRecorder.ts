@@ -38,7 +38,8 @@ export function useAudioRecorder(onStop: () => void, onError: (error: string) =>
       },
     });
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') void stopRecording();
+      // The permission dialog can pause the app before a recorder exists.
+      if (state === 'background' && recorder.current) void stopRecording();
     });
     return () => {
       mounted.current = false;
@@ -56,10 +57,17 @@ export function useAudioRecorder(onStop: () => void, onError: (error: string) =>
     const request = ++generation.current;
     setStarting(true);
     try {
-      const permission = await AudioManager.requestRecordingPermissions();
+      let permission = await AudioManager.checkRecordingPermissions();
+      if (request !== generation.current || !mounted.current) return;
+      // Android can pause the gallery when requesting a permission it already has.
+      if (permission !== 'Granted') permission = await AudioManager.requestRecordingPermissions();
       if (request !== generation.current || !mounted.current) return;
       if (permission !== 'Granted')
         throw new Error('Allow microphone access in Settings to record.');
+      if (AppState.currentState === 'background') {
+        await stopRecording();
+        return;
+      }
       const current = new AudioRecorder();
       recorder.current = current;
       current.onAudioReady({ sampleRate, bufferLength, channelCount: 1 }, (event) => {

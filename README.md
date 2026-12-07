@@ -86,7 +86,7 @@ The app uses Expo SDK 58 and React Native 0.88, targeting iOS 17+ and Android 13
 
 ## Choosing the library version
 
-[`executorch.json`](executorch.json) records the selected source. The default is a pinned Git revision, so a fresh checkout can restore the same library without a sibling repository or submodule.
+[`executorch.json`](executorch.json) records the selected source. The default is `react-native-executorch@1.0.0` from npm. Run `npm run deps:sync` to install the version recorded in the lockfile.
 
 ```bash
 npm run deps:status                    # Show the selection and installed version

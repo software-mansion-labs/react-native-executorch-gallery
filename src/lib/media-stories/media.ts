@@ -1,5 +1,6 @@
 import { Image as NativeImage } from 'react-native';
 import { Skia } from '@shopify/react-native-skia';
+import { Asset } from 'expo-asset';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { createVideoPlayer } from 'expo-video';
@@ -12,6 +13,7 @@ import { skImageToBuffer } from '@/lib/image';
 export type MediaItem = {
   id: string;
   uri: string;
+  assetId?: number;
   preview: string;
   name: string;
   kind: 'photo' | 'video';
@@ -55,6 +57,7 @@ export function sampleMedia(): MediaItem[] {
     id: clip.id,
     name: clip.name,
     uri: NativeImage.resolveAssetSource(clip.video).uri,
+    assetId: clip.video,
     preview: NativeImage.resolveAssetSource(clip.poster).uri,
     kind: 'video',
     duration: clip.duration,
@@ -275,7 +278,13 @@ export async function readMedia(
     { length: FRAME_COUNT },
     (_, index) => (Math.max(0, item.duration - 0.1) * index) / (FRAME_COUNT - 1)
   );
-  const files = await videoFrames(item.uri, times);
+  // Android's frame extractor needs a file or content URI, even when playback can open a resource.
+  const uri =
+    item.assetId === undefined
+      ? item.uri
+      : (await Asset.fromModule(item.assetId).downloadAsync()).localUri;
+  if (!uri) throw new Error('Could not open the bundled clip.');
+  const files = await videoFrames(uri, times);
   try {
     const frames: MediaFrame[] = [];
     for (const [index, file] of files.entries()) {

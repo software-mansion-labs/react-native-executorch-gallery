@@ -19,8 +19,9 @@ Use `src/app/(screens)/image-classification.tsx` as a current small example.
 ## Setup
 
 Use Node 24 (`nvm use`), npm and Corepack (`corepack enable`). On a fresh checkout,
-run `npm run deps:sync`: it restores the selected archive before running `npm ci`.
-Plain `npm ci` needs that ignored archive to exist first. See README for native prerequisites.
+run `npm run deps:sync` to install the recorded selection. For Git and local
+selections, it restores the ignored archive before running `npm ci`. See README
+for native prerequisites.
 Use `npm run check` for the same fast checks as CI. CI skips draft pull requests
 and starts when they are marked ready for review.
 
