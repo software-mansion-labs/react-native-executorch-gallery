@@ -5,9 +5,13 @@ import {
   models,
   REVERB_SAMPLE_RATE,
   type ReverbVoice,
-  useLLMChatSession,
+  createLLMChatSession,
+  createReverbTextToSpeech,
+  type LLMChatSession,
+  type ReverbTextToSpeech,
+  type ReverbDefaultVoiceName,
+  useResourceDownload,
   useSpeechToText,
-  useTextToSpeech,
   useVoiceActivityDetector,
 } from 'react-native-executorch';
 
@@ -20,7 +24,7 @@ import { CHAT_GENERATION, splitLfmResponse } from '@/lib/chat/chat-tools';
 import { createVoiceTurn } from '@/lib/voice-turn';
 
 const whisper = models.speechToText.WHISPER.EN.TINY.DEFAULT;
-const chat = models.llm.LFM3_1_7B.DEFAULT;
+const chat = models.llm.LFM2_5_VL_450M.DEFAULT;
 // The Core ML voice encoder can crash inside BNNS while learning a voice on iOS.
 const reverb = models.textToSpeech.REVERB.XNNPACK_8DA8W;
 const sources = [
@@ -50,27 +54,17 @@ function voiceReference(audio: Float32Array) {
  * A session owns its chat history and optional voice sample until stopped or backgrounded.
  */
 export function useVoiceConversation() {
-  const model = useModelControls(sources, { name: 'Whisper · LFM3 · Reverb' });
+  const model = useModelControls(sources, { name: 'Whisper · LFM2.5 VL 450M · Reverb' });
   const options = { preventLoad: !model.loaded };
   const vad = useVoiceActivityDetector(whisper.vadModel, options);
   const stt = useSpeechToText(whisper, options);
-  const llm = useLLMChatSession(chat, {
-    ...options,
-    initialMessages: [
-      {
-        role: 'system',
-        content:
-          'You are a voice assistant. Reply in one or two short sentences of spoken English. Use plain text without markdown or emoji. Keep reasoning brief.',
-      },
-    ],
-    generationConfig: { ...CHAT_GENERATION, enableThinking: true },
-  });
-  const tts = useTextToSpeech(reverb, options);
-  const tasks = [vad, stt, llm, tts];
+  const language = useResourceDownload(chat, options);
+  const speech = useResourceDownload(reverb, options);
+  const tasks = [vad, stt, language, speech];
   const status = {
-    isReady: tasks.every((task) => task.isReady),
+    isReady: vad.isReady && stt.isReady && !!language.resource && !!speech.resource,
     resource: tasks.every((task) => !!task.resource),
-    error: tasks.find((task) => task.error)?.error,
+    error: vad.error ?? stt.error ?? language.downloadError ?? speech.downloadError,
     downloadProgress: tasks.reduce((sum, task) => sum + task.downloadProgress, 0) / tasks.length,
   };
   const [phase, setPhase] = useState<Phase>('idle');
@@ -85,11 +79,13 @@ export function useVoiceConversation() {
     setError
   );
 
-  const playback = useSpeechPlayback(tts.synthesizeStop, model.revision);
+  const llm = useRef<LLMChatSession | null>(null);
+  const speaker = useRef<ReverbTextToSpeech<ReverbDefaultVoiceName> | null>(null);
+  const stopSpeech = useCallback(() => speaker.current?.synthesizeStop(), []);
+  const playback = useSpeechPlayback(stopSpeech, model.revision);
 
   const { level, updateLevel } = useSpeechLevel(isRecording || playback.playing);
   const { stop: stopPlayback } = playback;
-  const { stop: stopChat } = llm;
   const { transcribeStop } = stt;
 
   const stop = useCallback(() => {
@@ -97,10 +93,10 @@ export function useVoiceConversation() {
     session.current.abort();
     setPhase('stopping');
     transcribeStop?.();
-    stopChat?.();
+    llm.current?.stop();
     stopPlayback();
     void stopRecording();
-  }, [stopChat, stopPlayback, stopRecording, transcribeStop]);
+  }, [stopPlayback, stopRecording, transcribeStop]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -141,39 +137,75 @@ export function useVoiceConversation() {
     }
   };
 
+  const transcribe = async (samples: Float32Array) => {
+    const text = await stt.transcribe!(samples, { language: 'en' });
+    return text.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').trim();
+  };
+
   const start = async () => {
     if (session.current || !model.prepared || model.deleting || !status.isReady) return;
+    if (!language.resource || !speech.resource) return;
     session.current = new AbortController();
     const { signal } = session.current;
     setError(null);
     let voice: ReverbVoice | undefined;
     try {
-      llm.reset?.();
       while (!signal.aborted) {
         setNeedsVoice(matchVoice && !voice);
         const audio = await listen();
         if (!audio || signal.aborted) break;
-        const transcript = await stt.transcribe!(audio, { language: 'en' });
+        const question = await transcribe(audio);
         if (signal.aborted) break;
-        const question = transcript.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').trim();
         if (!/[a-z0-9]/i.test(question)) continue;
-        if (matchVoice && !voice && audio.length >= RATE * 2 && audio.length <= RATE * 20) {
+        if (matchVoice && !voice) {
+          if (audio.length < RATE * 2) {
+            setError('Say a little more so I can learn your voice.');
+            continue;
+          }
+          // The reference transcript must cover exactly the clip sent to Reverb.
+          const reference = audio.subarray(0, RATE * 6);
+          const words = reference.length === audio.length ? question : await transcribe(reference);
+          if (signal.aborted) break;
+          if (!words) continue;
+          setError(null);
           setPhase('cloning');
-          voice = await tts.encodeVoice!(voiceReference(audio), question, 'en');
+          // Reverb retains its encoder until disposal. Keep only the voice codes
+          // when moving on to chat and synthesis.
+          const encoder = await createReverbTextToSpeech(speech.resource);
+          try {
+            if (signal.aborted) break;
+            voice = await encoder.encodeVoice(voiceReference(reference), words, 'en');
+          } finally {
+            encoder.dispose();
+          }
           if (signal.aborted) break;
         }
         setPhase('thinking');
-        const result = await llm.sendMessage!(question);
+        llm.current ??= await createLLMChatSession(language.resource, {
+          initialMessages: [
+            {
+              role: 'system',
+              content:
+                'You are a voice assistant. Reply in one or two short sentences of spoken English. Use plain text without markdown or emoji.',
+            },
+          ],
+          generationConfig: { ...CHAT_GENERATION, enableThinking: false, maxNewTokens: 96 },
+        });
+        if (signal.aborted) break;
+        const result = await llm.current.sendMessage(question);
         if (signal.aborted || result.finishReason === 'cancelled') break;
         const reply = result.messages.at(-1);
         const answer =
           reply?.role === 'assistant' && typeof reply.content === 'string'
-            ? splitLfmResponse(reply.content)
+            ? splitLfmResponse(reply.content, false)
                 .answer.replace(/[*_#`~]/g, '')
                 .trim()
             : '';
         if (!answer) throw new Error('No spoken answer was generated. Try asking again.');
-        const chunks = tts.synthesize!(answer, {
+        speaker.current ??= await createReverbTextToSpeech(speech.resource);
+        if (signal.aborted) break;
+        const chunks = speaker.current.synthesize(answer, {
+          maxChunkDuration: 5,
           language: 'en',
           voice: voice ?? 'en_male_narrator_1',
           sampling: { steps: 6 },
@@ -183,6 +215,10 @@ export function useVoiceConversation() {
     } catch (cause) {
       if (!signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
+      speaker.current?.dispose();
+      speaker.current = null;
+      llm.current?.dispose();
+      llm.current = null;
       session.current = null;
       setPhase('idle');
     }

@@ -138,7 +138,7 @@ export const TASK_SECTIONS: TaskSection[] = [
         id: 'voice-conversation',
         href: '/voice-conversation',
         title: 'Voice conversation',
-        keywords: 'Reverb voice cloning chat assistant Whisper LFM3 microphone VAD',
+        keywords: 'Reverb voice cloning chat assistant Whisper LFM2.5 VL 450M microphone VAD',
       },
       {
         id: 'text-to-speech',
