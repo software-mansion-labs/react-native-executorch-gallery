@@ -11,6 +11,8 @@ type Conversation = ReturnType<typeof useVoiceConversation>;
 const labels = {
   idle: 'Tap to talk',
   listening: 'Listening',
+  transcribing: 'Transcribing',
+  cloning: 'Cloning your voice',
   thinking: 'Thinking',
   speaking: 'Speaking',
   stopping: 'Stopping',
@@ -24,7 +26,7 @@ export function ConversationStage({ conversation }: { conversation: Conversation
     <View style={styles.root}>
       <View style={styles.center}>
         <VoiceOrb
-          phase={phase}
+          phase={phase === 'transcribing' || phase === 'cloning' ? 'thinking' : phase}
           level={conversation.level}
           accessibilityLabel={
             idle ? 'Start conversation' : canSend ? 'Send voice message' : 'Stop conversation'

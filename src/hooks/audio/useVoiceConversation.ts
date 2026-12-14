@@ -28,7 +28,8 @@ const sources = [
   chat.modelPath,
   ...Object.values(reverb.modelPaths),
 ];
-type Phase = 'idle' | 'listening' | 'thinking' | 'speaking' | 'stopping';
+type Phase =
+  'idle' | 'listening' | 'transcribing' | 'cloning' | 'thinking' | 'speaking' | 'stopping';
 
 // Whisper and VAD share 16 kHz PCM. Only a voice reference needs Reverb's 24 kHz.
 function voiceReference(audio: Float32Array) {
@@ -128,7 +129,7 @@ export function useVoiceConversation() {
         RATE / 10
       );
       if (await ended) {
-        setPhase('thinking');
+        setPhase('transcribing');
         return turn.audio();
       }
     } finally {
@@ -154,9 +155,11 @@ export function useVoiceConversation() {
         const question = transcript.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').trim();
         if (!/[a-z0-9]/i.test(question)) continue;
         if (matchVoice && !voice && audio.length >= RATE * 2 && audio.length <= RATE * 20) {
+          setPhase('cloning');
           voice = await tts.encodeVoice!(voiceReference(audio), question, 'en');
           if (signal.aborted) break;
         }
+        setPhase('thinking');
         const result = await llm.sendMessage!(question);
         if (signal.aborted || result.finishReason === 'cancelled') break;
         const reply = result.messages.at(-1);
