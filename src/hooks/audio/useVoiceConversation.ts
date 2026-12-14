@@ -21,7 +21,8 @@ import { createVoiceTurn } from '@/lib/voice-turn';
 
 const whisper = models.speechToText.WHISPER.EN.TINY.DEFAULT;
 const chat = models.llm.LFM3_1_7B.DEFAULT;
-const reverb = models.textToSpeech.REVERB.DEFAULT;
+// The Core ML voice encoder can crash inside BNNS while learning a voice on iOS.
+const reverb = models.textToSpeech.REVERB.XNNPACK_8DA8W;
 const sources = [
   whisper.modelPath,
   whisper.vadModel.modelPath,

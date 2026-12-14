@@ -1,13 +1,7 @@
 /** Published byte sizes for pinned model weights, keyed by their download filename. */
 export const MODEL_DOWNLOAD_BYTES: Record<string, number> = {
-  'reverb_mlx_int8.pte': 351_578_756,
-  'reverb_vulkan_int4.pte': 233_008_772,
   'reverb_xnnpack_8da8w.pte': 325_742_336,
-  'codec_decoder_coreml_fp16.pte': 43_554_421,
-  'codec_decoder_vulkan_fp16.pte': 43_254_912,
   'codec_decoder_xnnpack_fp16.pte': 83_713_796,
-  'codec_encoder_coreml_int8.pte': 175_934_551,
-  'codec_encoder_vulkan_int8.pte': 174_931_588,
   'codec_encoder_xnnpack_int8.pte': 399_621_120,
   'fsmn_vad_xnnpack_fp32.pte': 1_827_808,
   'whisper_tiny_en_xnnpack_int8.pte': 183_194_496,
