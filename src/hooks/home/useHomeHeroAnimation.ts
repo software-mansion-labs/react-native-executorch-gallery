@@ -9,7 +9,7 @@ import { tokens } from '@/theme';
  * Only the hidden headline layer changes after each sweep. Pauses when home
  * loses focus, the app backgrounds, or reduced motion is enabled.
  * Resumes interrupted sweeps without rewinding. Returns the shared progress,
- * logo position, and headline sequence index.
+ * logo highlight opacity, and headline sequence index.
  */
 export function useHomeHeroAnimation() {
   const [progress] = useState(() => new Animated.Value(0));
@@ -55,7 +55,7 @@ export function useHomeHeroAnimation() {
             useNativeDriver: true,
           };
           animation = Animated.parallel([
-            Animated.timing(progress, { ...timing, toValue: 1 }),
+            Animated.timing(progress, { ...timing, easing: Easing.linear, toValue: 1 }),
             Animated.timing(headlineProgress[outgoing], { ...timing, toValue: 2 }),
             Animated.timing(headlineProgress[incoming], { ...timing, toValue: 1 }),
           ]);
@@ -110,9 +110,9 @@ export function useHomeHeroAnimation() {
     }, [headlineProgress, progress])
   );
 
-  const shinePosition = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [tokens.logoShine.travelStart, tokens.logoShine.travelEnd],
+  const shineOpacity = progress.interpolate({
+    inputRange: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1],
+    outputRange: [0, 0.025, 0.09, 0.155, 0.18, 0.155, 0.09, 0.025, 0],
   });
-  return { shinePosition, headlineIndex, headlineProgress };
+  return { shineOpacity, headlineIndex, headlineProgress };
 }

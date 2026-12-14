@@ -301,9 +301,8 @@ export const tokens = {
     ] as const,
     start: { x: 0, y: 0 },
     end: { x: 1, y: 0.3 },
-    travelStart: -56,
-    travelEnd: 56,
   },
+  logoHighlight: logoGradient[1],
   opacity: {
     hidden: 0,
     subtle: 0.75,

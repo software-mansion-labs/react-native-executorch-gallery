@@ -10,14 +10,14 @@ const HEADLINES = ['A spark of magic', 'A moment of wonder', 'A world of ideas']
 
 /** Centers the mark and a quietly rotating headline without moving the discovery links. */
 export function HomeHero() {
-  const { shinePosition, headlineIndex, headlineProgress } = useHomeHeroAnimation();
+  const { shineOpacity, headlineIndex, headlineProgress } = useHomeHeroAnimation();
   const headline = HEADLINES[headlineIndex % HEADLINES.length];
   const nextHeadline = HEADLINES[(headlineIndex + 1) % HEADLINES.length];
 
   return (
     <View style={styles.hero}>
       <View style={styles.logoSpace}>
-        <ExecuTorchLogo shinePosition={shinePosition} />
+        <ExecuTorchLogo shineOpacity={shineOpacity} />
       </View>
       <View
         style={styles.headline}
