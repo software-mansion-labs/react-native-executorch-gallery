@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
-import { BlueActionSurface } from '@/components/BlueActionSurface';
 import { useCircularButtonPressAnimation } from '@/hooks/useCircularButtonPressAnimation';
 import { usePromptInputSize } from '@/hooks/usePromptInputSize';
 import { tokens, useTheme } from '@/theme';
@@ -15,6 +14,7 @@ type PromptInputProps = {
   onSubmit: () => void;
   onStop?: () => void;
   suggestions?: readonly { label: string; prompt: string }[];
+  alwaysShowSuggestions?: boolean;
   leadingAccessory?: ReactNode;
   trailingAccessory?: ReactNode;
   attachment?: ReactNode;
@@ -34,6 +34,7 @@ export function PromptInput({
   onSubmit,
   onStop,
   suggestions,
+  alwaysShowSuggestions = false,
   leadingAccessory,
   trailingAccessory,
   attachment,
@@ -45,12 +46,17 @@ export function PromptInput({
   submitLabel = 'Send message',
   stopLabel = 'Stop generating',
 }: PromptInputProps) {
-  const { colors, iconSize, scheme } = useTheme();
+  const { colors, iconSize } = useTheme();
   const input = useRef<TextInput>(null);
   const sizing = usePromptInputSize(value);
   const inline = layoutMode === 'inline';
   const active = isGenerating ? !!onStop : canSubmit && !disabled;
   const press = useCircularButtonPressAnimation();
+  const surfaceStyle = {
+    backgroundColor: colors.promptSurface,
+    borderColor: colors.promptBorder,
+    borderWidth: borderWidth.hairline,
+  };
 
   const field = (
     <View style={[styles.textSlot, inline && styles.inlineTextSlot]}>
@@ -80,56 +86,43 @@ export function PromptInput({
       />
     </View>
   );
-  const examples = !!suggestions?.length && !value && !isGenerating && (
-    <Animated.View entering={suggestionEntrance}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.suggestions}
-      >
-        {suggestions.map(({ label, prompt }) => (
-          <Pressable
-            key={label}
-            disabled={disabled}
-            accessibilityRole="button"
-            style={styles.chipTarget}
-            onPress={() => {
-              onChangeText(prompt);
-              input.current?.focus();
-            }}
-          >
-            {({ pressed }) => (
-              <View
-                style={[
-                  styles.chip,
-                  {
-                    borderColor: colors.promptChipBorder,
-                    backgroundColor: colors.promptChip,
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppText numberOfLines={1}>{label}</AppText>
-              </View>
-            )}
-          </Pressable>
-        ))}
-      </ScrollView>
-    </Animated.View>
-  );
+  const examples = !!suggestions?.length &&
+    (alwaysShowSuggestions || (!value && !isGenerating)) && (
+      <Animated.View entering={suggestionEntrance}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.suggestions}
+        >
+          {suggestions.map(({ label, prompt }) => (
+            <Pressable
+              key={label}
+              disabled={disabled || isGenerating}
+              accessibilityRole="button"
+              style={styles.chipTarget}
+              onPress={() => {
+                onChangeText(prompt);
+                input.current?.focus();
+              }}
+            >
+              {({ pressed }) => (
+                <View style={[styles.chip, surfaceStyle, pressed && styles.pressed]}>
+                  <AppText numberOfLines={1}>{label}</AppText>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </ScrollView>
+      </Animated.View>
+    );
 
   return (
     <View style={styles.root}>
-      <View
-        style={[
-          styles.composer,
-          { backgroundColor: colors.promptSurface, borderColor: colors.promptBorder },
-        ]}
-      >
+      {examples}
+      <View style={[styles.composer, surfaceStyle]}>
         {attachment && <View style={styles.attachment}>{attachment}</View>}
         {!inline && field}
-        {examples}
         <View style={[styles.toolbar, !inline && styles.wrapToolbar]}>
           {leadingAccessory}
           {inline && field}
@@ -149,14 +142,13 @@ export function PromptInput({
                 pointerEvents="none"
                 style={[
                   styles.actionFace,
-                  !active && { backgroundColor: colors.promptDisabledAction },
+                  { backgroundColor: active ? colors.accent : colors.promptDisabledAction },
                 ]}
               >
-                {active && <BlueActionSurface scheme={scheme} />}
                 <Ionicons
                   name={isGenerating ? 'stop' : 'arrow-up'}
                   size={iconSize.medium}
-                  color={active ? tokens.actionSurface[scheme].foreground : colors.muted}
+                  color={active ? colors.onAccent : colors.muted}
                 />
               </View>
             </AnimatedPressable>
@@ -173,9 +165,8 @@ const suggestionEntrance = FadeIn.duration(tokens.motion.photoRevealDuration).re
   ReduceMotion.System
 );
 const styles = StyleSheet.create({
-  root: { paddingBottom: spacing.sm },
+  root: { gap: spacing.sm, paddingBottom: spacing.sm },
   composer: {
-    borderWidth: borderWidth.hairline,
     borderRadius: radius.sheet,
     padding: spacing.sm,
     gap: spacing.sm,
@@ -216,7 +207,6 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderRadius: radius.pill,
-    borderWidth: borderWidth.thin,
     minHeight: layout.promptSuggestionHeight,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xs,

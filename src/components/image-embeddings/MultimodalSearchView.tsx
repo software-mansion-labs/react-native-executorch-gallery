@@ -97,6 +97,7 @@ export function MultimodalSearchView({
                 placeholder="Find a photo…"
                 submitLabel="Search photos"
                 suggestions={suggestions}
+                alwaysShowSuggestions
               />
             }
           >

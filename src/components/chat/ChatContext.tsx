@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { useLLMChatSession } from 'react-native-executorch';
@@ -10,7 +9,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
-import { BlueActionSurface } from '@/components/BlueActionSurface';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ContextGauge } from '@/components/chat/ContextGauge';
 import { useCardPressAnimation } from '@/hooks/useCardPressAnimation';
@@ -29,7 +27,7 @@ export function ChatContext({
   hasMessages: boolean;
   onNewChat: () => void;
 }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const context = useChatContext(session, busy);
   const [visible, setVisible] = useState(false);
   const pill = useCardPressAnimation();
@@ -92,12 +90,9 @@ export function ChatContext({
                 accessibilityLabel="Context used"
                 accessibilityValue={{ min: 0, max: context.maxContextLen, now: context.pos }}
               >
-                <Animated.View style={[styles.fill, meterStyle]}>
-                  <LinearGradient
-                    colors={tokens.activityAccent[scheme]}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </Animated.View>
+                <Animated.View
+                  style={[styles.fill, { backgroundColor: colors.accent }, meterStyle]}
+                />
               </View>
               <AppText variant="caption" tone="muted" style={styles.number}>
                 {context.pos} of {context.maxContextLen} used · {Math.round(used * 100)}%
@@ -117,14 +112,14 @@ export function ChatContext({
               }}
               onPressIn={reset.onPressIn}
               onPressOut={reset.onPressOut}
-              style={[styles.reset, resetDisabled && styles.disabled, reset.animatedStyle]}
+              style={[
+                styles.reset,
+                { backgroundColor: colors.background },
+                resetDisabled && styles.disabled,
+                reset.animatedStyle,
+              ]}
             >
-              <BlueActionSurface scheme={scheme} />
-              <AppText
-                variant="secondary"
-                numberOfLines={1}
-                style={{ color: tokens.actionSurface[scheme].foreground }}
-              >
+              <AppText variant="secondary" numberOfLines={1}>
                 New chat
               </AppText>
             </AnimatedPressable>
@@ -161,6 +156,7 @@ const styles = StyleSheet.create({
   track: { height: layout.contextMeterHeight, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, overflow: 'hidden' },
   reset: {
+    borderRadius: radius.pill,
     minHeight: layout.touchTarget,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,

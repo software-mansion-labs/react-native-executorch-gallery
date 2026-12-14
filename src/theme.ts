@@ -13,26 +13,18 @@ function blendColor(from: string, to: string, strength: number) {
   return interpolateColor(strength, gradientRange, [from, to], 'RGB', { gamma: 1 });
 }
 
-/** Shades a point on the flame gradient toward navy for UI surfaces and strokes. */
-function shadeLogoGradient(position: number, strength: number) {
-  const color = blendColor(...logoGradient, position);
-  return blendColor('#080E28', color, strength);
-}
-
 const palette = {
   light: {
     background: '#FAFAFA',
     surface: '#F0F0F2',
     promptSurface: '#F0F0F2',
-    promptAccessory: '#E0E2EA',
     promptBorder: 'rgba(36, 37, 42, 0.10)',
-    promptChip: '#E6EAF4',
-    promptChipBorder: '#C8D0E1',
     promptDisabledAction: '#E0E0E4',
+    toggleThumb: '#FFFFFF',
     border: '#E1E1E6',
     text: '#24252A',
     muted: '#686A73',
-    accent: shadeLogoGradient(0.15, 0.62),
+    accent: '#365B9B',
     readAlongHighlight: blendColor('#FAFAFA', logoGradient[0], 0.09),
     onAccent: '#FFFFFF',
     danger: '#B3261E',
@@ -42,15 +34,13 @@ const palette = {
     background: '#101114',
     surface: '#1B1C20',
     promptSurface: '#28292E',
-    promptAccessory: '#1B1C20',
     promptBorder: 'rgba(242, 242, 243, 0.12)',
-    promptChip: blendColor('#28292E', logoGradient[1], 0.08),
-    promptChipBorder: blendColor('#28292E', logoGradient[1], 0.18),
     promptDisabledAction: '#38393F',
+    toggleThumb: '#484A50',
     border: '#2B2C31',
     text: '#F2F2F3',
     muted: '#A3A4AD',
-    accent: blendColor(...logoGradient, 0.82),
+    accent: '#A7BDED',
     readAlongHighlight: blendColor('#101114', logoGradient[0], 0.24),
     onAccent: '#162A49',
     danger: '#FFB4AB',
@@ -58,38 +48,9 @@ const palette = {
   },
 };
 
-const actionCharcoal = '#272628';
-const actionPearl = '#E9EAF0';
-const actionBlue = blendColor(...logoGradient, 0.24);
-const lightActionFillBlue = blendColor(actionPearl, actionBlue, 0.32);
-const lightActionRimBlue = blendColor(actionPearl, actionBlue, 0.49);
-const darkActionFillBlue = blendColor(actionCharcoal, actionBlue, 0.37);
-const darkActionRimBlue = blendColor(actionCharcoal, actionBlue, 0.52);
-
 /** Shared design tokens. Add visual values here rather than in individual components. */
 export const tokens = {
-  actionSurface: {
-    light: {
-      fill: [lightActionFillBlue, blendColor(actionPearl, actionBlue, 0.08), actionPearl],
-      rim: [lightActionRimBlue, blendColor(actionPearl, shadeLogoGradient(0.5, 0.4), 0.15)],
-      foreground: '#26326D',
-    },
-    dark: {
-      fill: [darkActionFillBlue, blendColor(actionCharcoal, actionBlue, 0.08), actionCharcoal],
-      rim: [darkActionRimBlue, blendColor(actionCharcoal, logoGradient[1], 0.16)],
-      foreground: '#F2F5FF',
-    },
-    fillStops: [0, 0.47, 1],
-  } as const,
-  activityAccent: {
-    light: [lightActionRimBlue, lightActionFillBlue] satisfies [string, string],
-    dark: [darkActionRimBlue, darkActionFillBlue] satisfies [string, string],
-  },
   activityForeground: { light: '#000000', dark: '#FFFFFF' },
-  progressTrack: {
-    light: [blendColor(actionPearl, actionBlue, 0.14), actionPearl],
-    dark: [blendColor(actionCharcoal, logoGradient[1], 0.14), actionCharcoal],
-  },
   prompt: {
     blurIntensity: 45,
     fadeMaskColors: [
@@ -272,7 +233,7 @@ export const tokens = {
     modelSetupHeight: 96,
     modelActionHeight: 52,
     modelProgressSize: 52,
-    modelProgressStroke: 4,
+    modelProgressStroke: 2.5,
     modelProgressCornerInset: 6,
     modelProgressSides: 6,
     promptMaxLines: 3,
@@ -340,9 +301,8 @@ export const tokens = {
     ] as const,
     start: { x: 0, y: 0 },
     end: { x: 1, y: 0.3 },
-    travelStart: -56,
-    travelEnd: 56,
   },
+  logoHighlight: logoGradient[1],
   opacity: {
     hidden: 0,
     subtle: 0.75,

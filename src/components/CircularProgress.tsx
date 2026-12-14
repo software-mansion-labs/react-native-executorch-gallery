@@ -11,6 +11,7 @@ type CircularProgressProps = {
   accessible?: boolean;
   accessibilityLabel?: string;
   appearance?: Theme['scheme'];
+  color?: string;
 };
 
 /** A rounded hexagon showing download progress and rotating fully colored while preparing. */
@@ -21,6 +22,7 @@ export function CircularProgress({
   accessible = true,
   accessibilityLabel,
   appearance,
+  color,
 }: CircularProgressProps) {
   const { colors, scheme } = useTheme(appearance);
   const percentage = Math.max(0, Math.min(100, Number.isFinite(progress) ? progress : 0));
@@ -60,7 +62,7 @@ export function CircularProgress({
               style="stroke"
               strokeWidth={stroke}
               strokeCap="round"
-              color={tokens.activityForeground[scheme]}
+              color={color ?? tokens.activityForeground[scheme]}
             />
           </Group>
         </Group>
