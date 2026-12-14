@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { IconToggle } from '@/components/IconToggle';
 import { VoiceOrb } from '@/components/audio/VoiceOrb';
 import { AppText } from '@/components/AppText';
-import { PhotoActionButton } from '@/components/PhotoActionButton';
 import type { useVoiceConversation } from '@/hooks/audio/useVoiceConversation';
 import { tokens, useTheme } from '@/theme';
 
@@ -16,7 +15,6 @@ const labels = {
   speaking: 'Speaking',
   stopping: 'Stopping',
 };
-const size = tokens.layout.conversationOrbSize;
 
 export function ConversationStage({ conversation }: { conversation: Conversation }) {
   const { phase, matchVoice, setMatchVoice, start, stop, send, canSend } = conversation;
@@ -25,15 +23,17 @@ export function ConversationStage({ conversation }: { conversation: Conversation
   return (
     <View style={styles.root}>
       <View style={styles.center}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={idle ? 'Start conversation' : 'Stop conversation'}
+        <VoiceOrb
+          phase={phase}
+          level={conversation.level}
+          bands={conversation.bands}
+
+          accessibilityLabel={
+            idle ? 'Start conversation' : canSend ? 'Send voice message' : 'Stop conversation'
+          }
           disabled={phase === 'stopping'}
-          onPress={idle ? start : stop}
-          style={styles.orb}
-        >
-          <VoiceOrb phase={phase} level={conversation.level} />
-        </Pressable>
+          onPress={idle ? start : canSend ? send : stop}
+        />
         <AppText accessibilityLiveRegion="polite" variant="hero">
           {labels[phase]}
         </AppText>
@@ -42,8 +42,8 @@ export function ConversationStage({ conversation }: { conversation: Conversation
             ? matchVoice
               ? 'Reverb learns your voice from a 2–20 second sample and uses it until you stop.'
               : 'Ask a question in English and pause for a reply.'
-            : phase === 'listening'
-              ? 'Pause to send or tap the orb to stop.'
+            : canSend
+              ? 'Pause or tap the orb to send.'
               : 'Tap the orb to stop.'}
         </AppText>
       </View>
@@ -66,15 +66,6 @@ export function ConversationStage({ conversation }: { conversation: Conversation
             />
           </View>
         )}
-        {canSend && (
-          <PhotoActionButton
-            iconName="arrow-up"
-            label="Send now"
-            disabled={false}
-            onPress={send}
-            primary
-          />
-        )}
       </View>
     </View>
   );
@@ -83,7 +74,6 @@ const { spacing, layout } = tokens;
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.lg },
-  orb: { width: size, height: size, flexShrink: 1, alignItems: 'center', justifyContent: 'center' },
   hint: {
     minHeight: tokens.typography.discoverySubtitle.lineHeight * 2,
     textAlign: 'center',
