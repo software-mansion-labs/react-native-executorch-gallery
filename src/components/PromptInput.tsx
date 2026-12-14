@@ -52,6 +52,11 @@ export function PromptInput({
   const inline = layoutMode === 'inline';
   const active = isGenerating ? !!onStop : canSubmit && !disabled;
   const press = useCircularButtonPressAnimation();
+  const surfaceStyle = {
+    backgroundColor: colors.promptSurface,
+    borderColor: colors.promptBorder,
+    borderWidth: borderWidth.hairline,
+  };
 
   const field = (
     <View style={[styles.textSlot, inline && styles.inlineTextSlot]}>
@@ -102,16 +107,7 @@ export function PromptInput({
               }}
             >
               {({ pressed }) => (
-                <View
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: colors.promptBorder,
-                      backgroundColor: colors.promptSurface,
-                    },
-                    pressed && styles.pressed,
-                  ]}
-                >
+                <View style={[styles.chip, surfaceStyle, pressed && styles.pressed]}>
                   <AppText numberOfLines={1}>{label}</AppText>
                 </View>
               )}
@@ -124,12 +120,7 @@ export function PromptInput({
   return (
     <View style={styles.root}>
       {examples}
-      <View
-        style={[
-          styles.composer,
-          { backgroundColor: colors.promptSurface, borderColor: colors.promptBorder },
-        ]}
-      >
+      <View style={[styles.composer, surfaceStyle]}>
         {attachment && <View style={styles.attachment}>{attachment}</View>}
         {!inline && field}
         <View style={[styles.toolbar, !inline && styles.wrapToolbar]}>
@@ -176,7 +167,6 @@ const suggestionEntrance = FadeIn.duration(tokens.motion.photoRevealDuration).re
 const styles = StyleSheet.create({
   root: { gap: spacing.sm, paddingBottom: spacing.sm },
   composer: {
-    borderWidth: borderWidth.hairline,
     borderRadius: radius.sheet,
     padding: spacing.sm,
     gap: spacing.sm,
@@ -217,7 +207,6 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderRadius: radius.pill,
-    borderWidth: borderWidth.thin,
     minHeight: layout.promptSuggestionHeight,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xs,
