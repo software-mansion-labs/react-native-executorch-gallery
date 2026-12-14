@@ -61,6 +61,8 @@ export function PhotoActionButton({
           styles.button,
           small ? styles.smallFace : styles.large,
           { backgroundColor: background },
+          small &&
+            !primary && { borderColor: colors.promptBorder, borderWidth: borderWidth.hairline },
         ]}
       >
         {loading ? (
@@ -80,7 +82,7 @@ export function PhotoActionButton({
   );
 }
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const { layout, radius } = tokens;
+const { borderWidth, layout, radius } = tokens;
 const styles = StyleSheet.create({
   button: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   small: { width: layout.touchTarget, height: layout.touchTarget },
