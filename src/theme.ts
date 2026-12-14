@@ -65,10 +65,6 @@ export const tokens = {
     dark: [darkActionRimBlue, darkActionFillBlue] satisfies [string, string],
   },
   activityForeground: { light: '#000000', dark: '#FFFFFF' },
-  progressTrack: {
-    light: [blendColor(actionPearl, actionBlue, 0.14), actionPearl],
-    dark: [blendColor(actionCharcoal, logoGradient[1], 0.14), actionCharcoal],
-  },
   prompt: {
     blurIntensity: 45,
     fadeMaskColors: [

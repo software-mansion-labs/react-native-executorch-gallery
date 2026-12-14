@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { useLLMChatSession } from 'react-native-executorch';
@@ -28,7 +27,7 @@ export function ChatContext({
   hasMessages: boolean;
   onNewChat: () => void;
 }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const context = useChatContext(session, busy);
   const [visible, setVisible] = useState(false);
   const pill = useCardPressAnimation();
@@ -91,12 +90,9 @@ export function ChatContext({
                 accessibilityLabel="Context used"
                 accessibilityValue={{ min: 0, max: context.maxContextLen, now: context.pos }}
               >
-                <Animated.View style={[styles.fill, meterStyle]}>
-                  <LinearGradient
-                    colors={tokens.activityAccent[scheme]}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </Animated.View>
+                <Animated.View
+                  style={[styles.fill, { backgroundColor: colors.accent }, meterStyle]}
+                />
               </View>
               <AppText variant="caption" tone="muted" style={styles.number}>
                 {context.pos} of {context.maxContextLen} used · {Math.round(used * 100)}%
