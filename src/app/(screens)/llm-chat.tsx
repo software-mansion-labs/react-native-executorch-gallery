@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { models, useLLMChatSession } from 'react-native-executorch';
 
-import { ChatThinkingToggle } from '@/components/chat/ChatThinkingToggle';
 import { ChatView } from '@/components/chat/ChatView';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { TaskScreen } from '@/components/TaskScreen';
 import { useModelControls, type ModelControls } from '@/hooks/useModelControls';
-import {
-  CHAT_GENERATION,
-  CHAT_MESSAGES,
-  LFM3_FAST_GENERATION,
-  splitLfmResponse,
-} from '@/lib/chat/chat-tools';
+import { CHAT_GENERATION, CHAT_MESSAGES, splitLfmResponse } from '@/lib/chat/chat-tools';
 import { useChatTools } from '@/hooks/chat/useChatTools';
 import { updateLastTurn, type ChatTurn } from '@/lib/chat/chat-presentation';
 
@@ -19,7 +13,6 @@ const MODEL = models.llm.LFM3_1_7B.DEFAULT;
 
 function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: () => void }) {
   const [draft, setDraft] = useState('');
-  const [thinking, setThinking] = useState(true);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
@@ -36,7 +29,7 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
   const session = useLLMChatSession(MODEL, {
     preventLoad: !model.loaded,
     initialMessages: CHAT_MESSAGES,
-    generationConfig: CHAT_GENERATION,
+    generationConfig: { ...CHAT_GENERATION, enableThinking: true },
     toolOpts,
   });
 
@@ -46,10 +39,7 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
     active.current = true;
     setDraft('');
     setBusy(true);
-    setTurns((items) => [
-      ...items,
-      { question, responses: [''], pending: true, tools: [], plainResponse: !thinking },
-    ]);
+    setTurns((items) => [...items, { question, responses: [''], pending: true, tools: [] }]);
     try {
       const streamToken = (token: string) => {
         if (!mounted.current || !active.current) return;
@@ -60,14 +50,7 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
           }))
         );
       };
-      const modelPrompt = thinking
-        ? question
-        : `${question}\n\nGive the answer directly and briefly. Omit your thought process.`;
-      const result = await session.sendMessage(
-        modelPrompt,
-        thinking ? streamToken : undefined,
-        thinking ? { enableThinking: true } : LFM3_FAST_GENERATION
-      );
+      const result = await session.sendMessage(question, streamToken);
       if (!mounted.current) return;
       if (result.finishReason === 'cancelled') {
         setTurns((items) => items.slice(0, -1));
@@ -77,7 +60,7 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
           .reverse()
           .find((message) => message.role === 'assistant' && !message.toolCalls?.length);
         const unfinished =
-          typeof answer?.content !== 'string' || !splitLfmResponse(answer.content, thinking).answer;
+          typeof answer?.content !== 'string' || !splitLfmResponse(answer.content).answer;
         const reachedLimit = (result.stats.at(-1)?.numTokens ?? 0) >= CHAT_GENERATION.maxNewTokens;
         const error =
           result.finishReason === 'maxToolTurns'
@@ -128,9 +111,6 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
         session={session}
         model={model}
         onNewChat={onNewChat}
-        trailingAccessory={
-          <ChatThinkingToggle enabled={thinking} onChange={setThinking} disabled={busy} />
-        }
       />
     </TaskScreen>
   );
