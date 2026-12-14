@@ -251,7 +251,7 @@ export const tokens = {
     modelSetupHeight: 96,
     modelActionHeight: 52,
     modelProgressSize: 52,
-    modelProgressStroke: 4,
+    modelProgressStroke: 2.5,
     modelProgressCornerInset: 6,
     modelProgressSides: 6,
     promptMaxLines: 3,
