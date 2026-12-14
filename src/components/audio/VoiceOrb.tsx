@@ -14,106 +14,73 @@ import {
 import type { useVoiceConversation } from '@/hooks/audio/useVoiceConversation';
 import { tokens } from '@/theme';
 
-// Reverb's flowing surface and mirrored audio bands, with gallery logo colors.
-// Integrate the spin separately so a phase change never jumps to a new angle.
+// Project flowing noise onto a sphere. Two refracted layers move at different
+// speeds beneath a glossy rim. Only the light outside the orb is translucent.
 const effect = Skia.RuntimeEffect.Make(`
-uniform vec2 center;
-uniform float time, rotation, level;
-uniform float bands[16];
-uniform vec3 state, blue, light;
-uniform vec2 touch;
-uniform float pressure;
+uniform float2 center;
+uniform float time, energy, rotation, pressure;
+uniform float2 touch;
+uniform float3 state;
+uniform float3 blue, light;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+float hash(float2 p) {
+  float3 q = fract(p.xyx * float3(.1031,.1030,.0973));
+  q += dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
 }
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+float noise(float2 p) {
+  float2 i=floor(p), u=fract(p);
+  u=u*u*(3.-2.*u);
+  return mix(mix(hash(i),hash(i+float2(1,0)),u.x),
+             mix(hash(i+float2(0,1)),hash(i+1.),u.x),u.y);
 }
-
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 5; i++) {
-    v += a * noise(p);
-    p = p * 2.03 + vec2(17.1, 9.2);
-    a *= 0.5;
+float flow(float2 p) {
+  float sum=0., gain=.54;
+  for(int i=0;i<4;i++){
+    sum+=gain*noise(p);
+    p=float2(1.62*p.x+1.23*p.y,1.62*p.y-1.23*p.x)+8.7;
+    gain*=.5;
   }
-  return v;
+  return sum;
 }
-
-// the spectrum around the circle: low bands at the top, mirrored left and right
-float band(float turn) {
-  float x = abs(turn * 2.0 - 1.0) * 15.0;
-  float v = 0.0;
-  for (int i = 0; i < 16; i++) {
-    v += bands[i] * max(0.0, 1.0 - abs(x - float(i)));
+half4 main(float2 xy) {
+  float radius=max(1.,min(center.x,center.y)*.65);
+  float2 p=(xy-center)/radius;
+  float2 delta=(xy-touch)/radius;
+  float dent=pressure*exp(-dot(delta,delta)*3.2);
+  p*=1.+pressure*.055;
+  p+=delta*dent*.42;
+  float r=length(p);
+  if(r>1.53) return half4(0);
+  float2 dir=p/max(.0001,r);
+  float t=time;
+  float listen=state.x, think=state.y, speak=state.z;
+  float ripple=flow(dir*1.7+t*.42)-.5;
+  float edge=1.+(.085+.12*think+.3*energy)*ripple+.07*energy+.012*sin(t*1.6);
+  float d=r-edge;
+  float3 mid=mix(blue,light,.17+.18*listen+.1*speak);
+  float3 body=float3(0);
+  if(d<.012){
+    float z=sqrt(max(0.,1.-r*r/(edge*edge)));
+    float twist=1.6*(1.-z)+rotation+think*(1.-z)*2.;
+    float2 q=p*(1.9-.5*z);
+    q=float2(dot(q,float2(cos(twist),-sin(twist))),dot(q,float2(sin(twist),cos(twist))));
+    float2 drift=float2(.19*t,-.13*t);
+    float2 warp=float2(flow(q+drift),flow(q*1.25-drift+3.));
+    float layer=flow(q*1.35+warp*2.6+drift.yx);
+    float veil=flow(q*1.85-warp*2.+layer*1.6-drift*.6);
+    float band=abs(layer-.48+.12*(veil-.5));
+    float3 ink=mix(blue*.52,mid,smoothstep(.22,.67,layer));
+    ink=mix(ink,light,smoothstep(.37,.73,veil)*.89);
+    ink+=light*(.28+energy*.4)*exp(-band*30.);
+    float rim=pow(1.-z,2.);
+    body=ink*(.55+.53*z-.18*p.y)+light*rim*.76;
+    float glint=length((p+float2(.33,.48))*float2(1.,1.4));
+    body+=light*(.28*dent+.34*exp(-glint*glint*6.)+.24*pow(1.-z,6.));
   }
-  return v;
-}
-
-vec4 main(vec2 xy) {
-  float radius = max(1.0, min(center.x, center.y) * 0.65);
-  vec2 p = (xy - center) / radius;
-  vec2 contact = (touch - center) / radius;
-  vec2 delta = p - contact;
-  float dent = pressure * exp(-dot(delta, delta) * 3.2);
-  p *= 1.0 + pressure * 0.055;
-  p += delta * dent * 0.42;
-  float r = length(p);
-  if (r > 1.53) return vec4(0.0);
-  float ang = atan(p.y, p.x);
-  float turn = fract((ang + 1.5707963) / 6.2831853 + 1.0);
-  float t = time;
-  float listen = state.x, think = state.y, speak = state.z;
-  vec3 colA = blue * 0.74;
-  vec3 colB = mix(blue, light, 0.38 + 0.16 * listen + 0.1 * speak);
-  vec3 colC = light;
-  float amp = band(turn) * smoothstep(0.0, 0.12, level);
-  float wobble = fbm(p / max(r, 0.0001) * 1.4 + t * 0.30) - 0.5;
-  float edge = 1.0 + wobble * (0.10 + 0.22 * think) + amp * (0.30 * speak + 0.20 * listen) + level * 0.07;
-  float d = r - edge;
-  float inside = smoothstep(0.015, -0.015, d);
-
-  // the inside, computed only where it shows (the orb and its antialiased rim)
-  vec3 body = vec3(0.0);
-  if (inside > 0.0) {
-    // two layers of flowing noise, twisted faster while thinking
-    float twist = rotation + r * (1.2 + 3.0 * think);
-    vec2 q = p * 1.6;
-    float ct = cos(twist);
-    float st = sin(twist);
-    q = vec2(q.x * ct - q.y * st, q.x * st + q.y * ct);
-    float n1 = fbm(q + vec2(t * 0.22, -t * 0.18));
-    float n2 = fbm(q * 1.7 - vec2(t * 0.28, t * 0.14) + n1 * 1.6);
-    vec3 col = mix(colA, colB, smoothstep(0.25, 0.75, n2));
-    col = mix(col, colC, smoothstep(0.55, 0.95, n1 * (0.85 + level)));
-
-    // lit as a sphere
-    float rr = min(r / edge, 1.0);
-    float z = sqrt(max(0.0, 1.0 - rr * rr));
-    body = col * (0.30 + 0.80 * z) + colB * pow(1.0 - z, 2.5) * 0.9;
-    body += light * pow(max(0.0, 1.0 - length(p - vec2(-0.34, -0.40))), 6.0) * 0.22;
-  }
-
-  // the glow around it
-  float out_d = max(d, 0.0);
-  vec3 halo = mix(colA, colB, 0.5 + 0.5 * sin(ang * 2.0 + t)) * exp(-out_d * (5.0 - 2.5 * level))
-            * (0.50 + 0.95 * level + 0.30 * speak);
-
-  body += light * dent * 0.28;
-  float alpha = (1.0 - smoothstep(1.25, 1.53, r)) * min(1.0, max(halo.r, max(halo.g, halo.b)));
-  return mix(vec4(colB * alpha, alpha), vec4(body + 0.2 * halo, 1.0), inside);
+  float halo=exp(-max(0.,d)*7.)*(.44+energy*.48);
+  float alpha=clamp(halo,0.,1.)*(1.-smoothstep(1.29,1.53,r));
+  return mix(half4(mix(mid,light,.4)*alpha,alpha),half4(body,1.),1.-smoothstep(-.008,.008,d));
 }
 `)!;
 
@@ -123,9 +90,8 @@ const [blue, light] = tokens.logoGradient.map(rgb);
 export function VoiceOrb({
   phase,
   level,
-  bands,
   ...action
-}: Pick<ReturnType<typeof useVoiceConversation>, 'phase' | 'level' | 'bands'> &
+}: Pick<ReturnType<typeof useVoiceConversation>, 'phase' | 'level'> &
   Pick<PressableProps, 'accessibilityLabel' | 'onPress' | 'disabled'>) {
   const reduced = useReducedMotion();
   const touch = useSharedValue([0, 0]);
@@ -159,9 +125,8 @@ export function VoiceOrb({
     return {
       center: [width / 2, height / 2],
       time: clock.get(),
-      level: reduced ? 0 : level.get(),
+      energy: reduced ? 0 : level.get(),
       rotation: rotation.get(),
-      bands: bands.get(),
       touch: touch.get(),
       pressure: pressure.get(),
       state: state.get(),

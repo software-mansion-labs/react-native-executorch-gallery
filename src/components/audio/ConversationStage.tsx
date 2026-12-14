@@ -26,8 +26,6 @@ export function ConversationStage({ conversation }: { conversation: Conversation
         <VoiceOrb
           phase={phase}
           level={conversation.level}
-          bands={conversation.bands}
-
           accessibilityLabel={
             idle ? 'Start conversation' : canSend ? 'Send voice message' : 'Stop conversation'
           }

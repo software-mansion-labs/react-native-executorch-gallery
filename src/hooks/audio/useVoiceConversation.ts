@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { useSharedValue, withTiming } from 'react-native-reanimated';
 import {
   FSMN_VAD_SAMPLE_RATE_HZ as RATE,
   models,
@@ -86,19 +85,6 @@ export function useVoiceConversation() {
   const playback = useSpeechPlayback(tts.synthesizeStop, model.revision);
 
   const { level, updateLevel } = useSpeechLevel(isRecording || playback.playing);
-  const bands = useSharedValue<number[]>(Array(16).fill(0));
-  const visualize = (samples: Float32Array) => {
-    updateLevel(samples);
-    const step = Math.max(1, Math.floor(samples.length / 16));
-    const values = Array.from({ length: 16 }, (_, index) => {
-      let sum = 0;
-      const start = index * step;
-      for (let i = start; i < Math.min(start + step, samples.length); i++)
-        sum += samples[i] * samples[i];
-      return Math.min(1, Math.sqrt(sum / step) * 6);
-    });
-    bands.set(withTiming(values, { duration: 100 }));
-  };
   const { stop: stopPlayback } = playback;
   const { stop: stopChat } = llm;
   const { transcribeStop } = stt;
@@ -134,7 +120,7 @@ export function useVoiceConversation() {
       await startRecording(
         RATE,
         (samples) => {
-          visualize(samples);
+          updateLevel(samples);
           const event = vad.detectVoiceOnStream!(samples, { detectionMargin: 700 });
           if (event === 'speechStart') setCanSend(true);
           if (turn.append(samples, event)) finish.current?.(true);
@@ -186,7 +172,7 @@ export function useVoiceConversation() {
           voice: voice ?? 'en_male_narrator_1',
           sampling: { steps: 6 },
         });
-        await playback.play(answer, chunks, visualize);
+        await playback.play(answer, chunks, updateLevel);
       }
     } catch (cause) {
       if (!signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
@@ -201,7 +187,6 @@ export function useVoiceConversation() {
     status,
     error,
     level,
-    bands,
     phase: playback.playing ? ('speaking' as const) : phase,
     matchVoice,
     setMatchVoice,
