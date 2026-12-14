@@ -112,7 +112,7 @@ export function useHomeHeroAnimation() {
 
   const shineOpacity = progress.interpolate({
     inputRange: [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1],
-    outputRange: [0, 0.025, 0.09, 0.155, 0.18, 0.155, 0.09, 0.025, 0],
+    outputRange: [0, 0.06, 0.21, 0.33, 0.36, 0.33, 0.21, 0.06, 0],
   });
   return { shineOpacity, headlineIndex, headlineProgress };
 }
