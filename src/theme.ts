@@ -50,20 +50,8 @@ const palette = {
   },
 };
 
-const actionCharcoal = '#272628';
-const actionPearl = '#E9EAF0';
-const actionBlue = blendColor(...logoGradient, 0.24);
-const lightActionFillBlue = blendColor(actionPearl, actionBlue, 0.32);
-const lightActionRimBlue = blendColor(actionPearl, actionBlue, 0.49);
-const darkActionFillBlue = blendColor(actionCharcoal, actionBlue, 0.37);
-const darkActionRimBlue = blendColor(actionCharcoal, actionBlue, 0.52);
-
 /** Shared design tokens. Add visual values here rather than in individual components. */
 export const tokens = {
-  activityAccent: {
-    light: [lightActionRimBlue, lightActionFillBlue] satisfies [string, string],
-    dark: [darkActionRimBlue, darkActionFillBlue] satisfies [string, string],
-  },
   activityForeground: { light: '#000000', dark: '#FFFFFF' },
   prompt: {
     blurIntensity: 45,
