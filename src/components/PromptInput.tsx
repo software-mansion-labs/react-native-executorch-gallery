@@ -106,8 +106,8 @@ export function PromptInput({
                   style={[
                     styles.chip,
                     {
-                      borderColor: colors.promptChipBorder,
-                      backgroundColor: colors.promptChip,
+                      borderColor: colors.promptBorder,
+                      backgroundColor: colors.promptSurface,
                     },
                     pressed && styles.pressed,
                   ]}
