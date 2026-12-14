@@ -36,7 +36,7 @@ export function PhotoActionButton({
     : primary
       ? colors.accent
       : small
-        ? colors.promptAccessory
+        ? undefined
         : colors.surface;
   const glyphSize = small ? iconSize.medium : iconSize.large;
   const press = useCircularButtonPressAnimation(disabled && !loading);
