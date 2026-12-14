@@ -60,8 +60,11 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
           }))
         );
       };
+      const modelPrompt = thinking
+        ? question
+        : `${question}\n\nGive the answer directly and briefly. Omit your thought process.`;
       const result = await session.sendMessage(
-        question,
+        modelPrompt,
         thinking ? streamToken : undefined,
         thinking ? { enableThinking: true } : LFM3_FAST_GENERATION
       );
