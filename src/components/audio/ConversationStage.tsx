@@ -12,7 +12,7 @@ const labels = {
   idle: 'Tap to talk',
   listening: 'Listening',
   transcribing: 'Transcribing',
-  cloning: 'Cloning your voice',
+  cloning: 'Learning your voice',
   thinking: 'Thinking',
   speaking: 'Speaking',
   stopping: 'Stopping',
@@ -22,6 +22,15 @@ export function ConversationStage({ conversation }: { conversation: Conversation
   const { phase, matchVoice, setMatchVoice, start, stop, send, canSend } = conversation;
   const { iconSize } = useTheme();
   const idle = phase === 'idle';
+  const hint = idle
+    ? matchVoice
+      ? 'The voice is cloned from your first turn of a conversation.'
+      : 'Everything runs on this phone'
+    : phase === 'listening' && conversation.needsVoice
+      ? 'Say a few sentences. I will answer in your voice'
+      : canSend
+        ? 'Pause or tap to send'
+        : 'Tap to end';
   return (
     <View style={styles.root}>
       <View style={styles.center}>
@@ -38,21 +47,15 @@ export function ConversationStage({ conversation }: { conversation: Conversation
           {labels[phase]}
         </AppText>
         <AppText variant="discoverySubtitle" tone="muted" style={styles.hint}>
-          {idle
-            ? matchVoice
-              ? 'Reverb learns your voice from a 2–20 second sample and uses it until you stop.'
-              : 'Ask a question in English and pause for a reply.'
-            : canSend
-              ? 'Pause or tap the orb to send.'
-              : 'Tap the orb to stop.'}
+          {hint}
         </AppText>
       </View>
       <View style={styles.controls}>
         {idle && (
           <View style={styles.preference}>
-            <AppText variant="title">Use my voice</AppText>
+            <AppText variant="title">Answer in my voice</AppText>
             <IconToggle
-              label="Use my voice"
+              label="Answer in my voice"
               value={matchVoice}
               onChange={setMatchVoice}
               renderIcon={(personal, color) => (

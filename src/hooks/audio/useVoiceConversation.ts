@@ -73,6 +73,7 @@ export function useVoiceConversation() {
     downloadProgress: tasks.reduce((sum, task) => sum + task.downloadProgress, 0) / tasks.length,
   };
   const [phase, setPhase] = useState<Phase>('idle');
+  const [needsVoice, setNeedsVoice] = useState(false);
   const [canSend, setCanSend] = useState(false);
   const [matchVoice, setMatchVoice] = useTaskState(false, model.revision);
   const [error, setError] = useTaskState<string | null>(null, model.revision);
@@ -148,6 +149,7 @@ export function useVoiceConversation() {
     try {
       llm.reset?.();
       while (!signal.aborted) {
+        setNeedsVoice(matchVoice && !voice);
         const audio = await listen();
         if (!audio || signal.aborted) break;
         const transcript = await stt.transcribe!(audio, { language: 'en' });
@@ -193,6 +195,7 @@ export function useVoiceConversation() {
     phase: playback.playing ? ('speaking' as const) : phase,
     matchVoice,
     setMatchVoice,
+    needsVoice,
     canSend,
     send: () => finish.current?.(true),
     start,
