@@ -8,10 +8,6 @@
   <img src=".github/assets/search.webp" width="240" alt="An on-device search for somewhere peaceful ranks matching photos">
 </p>
 
-<p align="center">
-  <sub>iPhone bezel artwork from <a href="https://developer.apple.com/design/resources/#product-bezels">Apple Design Resources</a>. <a href="https://developer.apple.com/support/downloads/terms/apple-design-resources/Apple-Design-Resources-License-20230621-English.pdf">Apple’s license</a> applies to extraction and reuse of the bezel artwork.</sub>
-</p>
-
 ## Demos
 
 Explore the categories below. Each demo links to its screen implementation.
