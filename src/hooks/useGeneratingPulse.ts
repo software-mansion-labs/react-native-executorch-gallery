@@ -12,7 +12,10 @@ import {
 import { tokens } from '@/theme';
 
 /** Returns a repeating UI-thread phase for activity indicators and the Reduce Motion preference. */
-export function useGeneratingPulse(enabled = true) {
+export function useGeneratingPulse(
+  enabled = true,
+  duration: number = tokens.motion.generatingPulseDuration
+) {
   const phase = useSharedValue(0);
   const reducedMotion = useReducedMotion();
   useEffect(() => {
@@ -21,7 +24,7 @@ export function useGeneratingPulse(enabled = true) {
     phase.set(
       withRepeat(
         withTiming(1, {
-          duration: tokens.motion.generatingPulseDuration,
+          duration,
           easing: Easing.linear,
           reduceMotion: ReduceMotion.System,
         }),
@@ -32,6 +35,6 @@ export function useGeneratingPulse(enabled = true) {
       )
     );
     return () => cancelAnimation(phase);
-  }, [enabled, reducedMotion, phase]);
+  }, [duration, enabled, reducedMotion, phase]);
   return { phase, reducedMotion };
 }
