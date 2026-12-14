@@ -49,6 +49,7 @@ Explore the categories below. Each demo links to its screen implementation.
 <details>
 <summary><strong>Audio & speech</strong></summary>
 
+- [Voice conversation](<src/app/(screens)/voice-conversation.tsx>)
 - [Text to speech](<src/app/(screens)/text-to-speech.tsx>)
 - [Speech to text](<src/app/(screens)/speech-to-text.tsx>)
 - [Voice activity detection](<src/app/(screens)/voice-activity-detection.tsx>)

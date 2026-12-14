@@ -3,6 +3,7 @@ import { AudioContext, type AudioBufferQueueSourceNode } from 'react-native-audi
 import {
   KOKORO_SAMPLE_RATE,
   type KokoroTtsChunk,
+  type ReverbTtsChunk,
   type KokoroTtsWord,
 } from 'react-native-executorch';
 
@@ -14,7 +15,10 @@ type Playback = {
   finish: () => void;
 };
 
+type SpeechChunk = KokoroTtsChunk | ReverbTtsChunk;
+
 type RecordedSpeech = { text: string; chunks: readonly KokoroTtsChunk[] };
+type OnSamples = (samples: Float32Array) => void;
 
 // Audio API 1.0.1 can exhaust its event queue after creating several contexts.
 // Reuse the context across playbacks and screen visits; each playback owns its source.
@@ -33,10 +37,10 @@ function releaseSource(playback: Playback) {
 }
 
 /**
- * Plays Kokoro's streamed PCM and follows native playback position with its word timings.
+ * Plays streamed speech and follows native playback position when Kokoro supplies word timings.
  * Accepts the library's cancellation method and model revision; clears results on deletion
  * and stops queued audio and synthesis on unmount.
- * Retains the last fully generated speech in memory for replay without running the model.
+ * Optionally reports playing samples for visualization. Retains the last Kokoro speech in memory for replay without running the model.
  * Returns the spoken text, current word, playback state, and stream/replay/stop controls.
  * Completion waits for both synthesis and the last enqueued buffer, including queue underruns.
  */
@@ -64,8 +68,9 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
 
   const playStream = async (
     input: string,
-    chunks: AsyncIterable<KokoroTtsChunk>,
-    replaying: boolean
+    chunks: AsyncIterable<SpeechChunk>,
+    replaying: boolean,
+    onSamples?: OnSamples
   ) => {
     if (activePlayback) return;
     if (!replaying) setRecording(null);
@@ -94,6 +99,8 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
       let endedBufferId: string | null = null;
       const timedWords: KokoroTtsWord[] = [];
       const recordedChunks: KokoroTtsChunk[] = [];
+      const timeline: { start: number; chunk: SpeechChunk }[] = [];
+      let duration = 0;
       const finishIfDone = () => {
         if (streamDone && lastBufferId === endedBufferId) current.finish();
       };
@@ -105,18 +112,32 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
       source.onpositionchangedInterval = 50;
       source.onpositionchanged = ({ value }) => {
         if (current.cancelled) return;
+        if (onSamples) {
+          const segment = timeline.findLast((item) => item.start <= value);
+          if (!segment) return;
+          const { audio, sampleRate } = segment.chunk;
+          const offset = Math.floor((value - segment.start) * sampleRate);
+          onSamples(audio.subarray(offset, offset + sampleRate / 20));
+          return;
+        }
         const index = timedWords.findIndex((word) => value >= word.start && value < word.end);
         setActiveWord((previous) => (previous === index ? previous : index));
       };
       for await (const chunk of chunks) {
         if (current.cancelled) break;
         if (!chunk.audio.length) continue;
-        if (!replaying) recordedChunks.push(chunk);
+        if (onSamples) {
+          timeline.push({ start: duration, chunk });
+          duration += chunk.audio.length / chunk.sampleRate;
+        }
         const buffer = context.createBuffer(1, chunk.audio.length, chunk.sampleRate);
         buffer.copyToChannel(chunk.audio as Float32Array<ArrayBuffer>, 0);
         lastBufferId = source.enqueueBuffer(buffer);
-        timedWords.push(...chunk.words);
-        setWords([...timedWords]);
+        if ('words' in chunk) {
+          if (!replaying) recordedChunks.push(chunk);
+          timedWords.push(...chunk.words);
+          setWords([...timedWords]);
+        }
         if (!started) {
           started = true;
           source.start(0, 0);
@@ -147,8 +168,8 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
     }
   };
 
-  const play = (input: string, chunks: AsyncIterable<KokoroTtsChunk>) =>
-    playStream(input, chunks, false);
+  const play = (input: string, chunks: AsyncIterable<SpeechChunk>, onSamples?: OnSamples) =>
+    playStream(input, chunks, false, onSamples);
   const replay = async () => {
     if (!recording) return;
     const savedChunks = recording.chunks;
