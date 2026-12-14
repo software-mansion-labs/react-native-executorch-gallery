@@ -117,7 +117,6 @@ export function ChatView({
               style={styles.scroll}
               ref={scroll}
               keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={[styles.messages, contentInset]}
               scrollEventThrottle={16}

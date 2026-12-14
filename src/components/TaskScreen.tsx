@@ -2,15 +2,13 @@ import { router } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { IconButton } from '@/components/IconButton';
 import { ModelSheet, type ModelStatus } from '@/components/ModelSheet';
 import { PageHeader } from '@/components/PageHeader';
-import { GlobeTilt } from '@/components/ParticleGlobe';
 import type { ModelControls } from '@/hooks/useModelControls';
 import { tokens, useTheme } from '@/theme';
 
@@ -42,8 +40,6 @@ export function TaskScreen({
   const appearance = background ? 'dark' : undefined;
   const { colors, scheme } = useTheme(appearance);
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const tilt = useSharedValue(0);
   const [menuVisible, setMenuVisible] = useState(false);
   const { loaded, loadFailed, refreshCache } = model;
   useEffect(() => {
@@ -105,20 +101,7 @@ export function TaskScreen({
           ? { contentContainerStyle: styles.content, showsVerticalScrollIndicator: false }
           : { style: styles.fixedContent })}
       >
-        <View
-          style={scrollable ? styles.viewport : styles.fixedViewport}
-          onTouchStart={({ nativeEvent }) => {
-            const angle = (nativeEvent.pageX / width - 0.5) * 0.13;
-            tilt.set(
-              withSequence(
-                withTiming(angle, { duration: tokens.motion.globeTiltDuration }),
-                withTiming(0, { duration: tokens.motion.globeReturnDuration })
-              )
-            );
-          }}
-        >
-          <GlobeTilt.Provider value={tilt}>{children}</GlobeTilt.Provider>
-        </View>
+        <View style={scrollable ? styles.viewport : styles.fixedViewport}>{children}</View>
         {message && (
           <AppText variant="secondary" accessibilityRole="alert" style={{ color: colors.danger }}>
             {message}
