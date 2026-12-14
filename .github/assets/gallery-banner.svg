@@ -4,8 +4,8 @@
   <style>
     text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
     .canvas { fill: #fafafa; stroke: #e1e1e6; }
-    .heading { fill: #24252a; font-size: 46px; font-weight: 400; letter-spacing: -1.4px; }
-    .tagline { fill: #686a73; font-size: 22px; }
+    .heading { fill: #24252a; font-size: 52px; font-weight: 400; letter-spacing: -1.6px; }
+    .tagline { fill: #686a73; font-size: 18px; font-weight: 400; }
     @media (prefers-color-scheme: dark) {
       .canvas { fill: #101114; stroke: #2b2c31; }
       .heading { fill: #f2f2f3; }
@@ -48,6 +48,6 @@
     </linearGradient>
     </defs>
   </g>
-  <text class="heading" x="159" y="118">React Native ExecuTorch Gallery</text>
-  <text class="tagline" x="160" y="157">On-device AI. Private. Offline. In your pocket.</text>
+  <text class="heading" transform="translate(160 115) scale(0.8)">React Native ExecuTorch Gallery</text>
+  <text class="tagline" x="160" y="149">On-device AI. Private. Offline. In your pocket.</text>
 </svg>
