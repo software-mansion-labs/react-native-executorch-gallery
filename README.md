@@ -1,11 +1,11 @@
-<h1 align="center">React Native ExecuTorch Gallery</h1>
-
-<p align="center">On-device AI. Private. Offline. In your pocket.</p>
+<h1 align="center">
+  <img src=".github/assets/gallery-banner.svg" alt="React Native ExecuTorch Gallery — on-device AI, private and offline" width="960">
+</h1>
 
 <p align="center">
   <img src=".github/assets/vision.webp" width="240" alt="Live object detection labels objects in the camera feed">
-  <img src=".github/assets/chat.webp" width="240" alt="A local chat model streams its response">
-  <img src=".github/assets/search.webp" width="240" alt="An on-device search for somewhere peaceful ranks matching photos">
+  <img src=".github/assets/chat.webp" width="240" alt="Local chat explains the principle of least action with a rendered equation">
+  <img src=".github/assets/search.webp" width="240" alt="Multimodal search ranks photos for a peaceful place and a city skyline">
 </p>
 
 ## Demos
