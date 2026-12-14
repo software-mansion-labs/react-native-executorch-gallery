@@ -13,12 +13,6 @@ function blendColor(from: string, to: string, strength: number) {
   return interpolateColor(strength, gradientRange, [from, to], 'RGB', { gamma: 1 });
 }
 
-/** Shades a point on the flame gradient toward navy for UI surfaces and strokes. */
-function shadeLogoGradient(position: number, strength: number) {
-  const color = blendColor(...logoGradient, position);
-  return blendColor('#080E28', color, strength);
-}
-
 const palette = {
   light: {
     background: '#FAFAFA',
@@ -29,10 +23,11 @@ const palette = {
     promptChip: '#E6EAF4',
     promptChipBorder: '#C8D0E1',
     promptDisabledAction: '#E0E0E4',
+    toggleThumb: '#FFFFFF',
     border: '#E1E1E6',
     text: '#24252A',
     muted: '#686A73',
-    accent: shadeLogoGradient(0.15, 0.62),
+    accent: '#365B9B',
     readAlongHighlight: blendColor('#FAFAFA', logoGradient[0], 0.09),
     onAccent: '#FFFFFF',
     danger: '#B3261E',
@@ -47,10 +42,11 @@ const palette = {
     promptChip: blendColor('#28292E', logoGradient[1], 0.08),
     promptChipBorder: blendColor('#28292E', logoGradient[1], 0.18),
     promptDisabledAction: '#38393F',
+    toggleThumb: '#484A50',
     border: '#2B2C31',
     text: '#F2F2F3',
     muted: '#A3A4AD',
-    accent: blendColor(...logoGradient, 0.82),
+    accent: '#A7BDED',
     readAlongHighlight: blendColor('#101114', logoGradient[0], 0.24),
     onAccent: '#162A49',
     danger: '#FFB4AB',
@@ -68,19 +64,6 @@ const darkActionRimBlue = blendColor(actionCharcoal, actionBlue, 0.52);
 
 /** Shared design tokens. Add visual values here rather than in individual components. */
 export const tokens = {
-  actionSurface: {
-    light: {
-      fill: [lightActionFillBlue, blendColor(actionPearl, actionBlue, 0.08), actionPearl],
-      rim: [lightActionRimBlue, blendColor(actionPearl, shadeLogoGradient(0.5, 0.4), 0.15)],
-      foreground: '#26326D',
-    },
-    dark: {
-      fill: [darkActionFillBlue, blendColor(actionCharcoal, actionBlue, 0.08), actionCharcoal],
-      rim: [darkActionRimBlue, blendColor(actionCharcoal, logoGradient[1], 0.16)],
-      foreground: '#F2F5FF',
-    },
-    fillStops: [0, 0.47, 1],
-  } as const,
   activityAccent: {
     light: [lightActionRimBlue, lightActionFillBlue] satisfies [string, string],
     dark: [darkActionRimBlue, darkActionFillBlue] satisfies [string, string],

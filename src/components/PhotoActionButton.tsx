@@ -3,7 +3,6 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { BlueActionSurface } from '@/components/BlueActionSurface';
 import { CircularProgress } from '@/components/CircularProgress';
 import { useCircularButtonPressAnimation } from '@/hooks/useCircularButtonPressAnimation';
 import { tokens, useTheme, type Theme } from '@/theme';
@@ -28,14 +27,17 @@ export function PhotoActionButton({
   size?: 'small' | 'large';
   appearance?: Theme['scheme'];
 }) {
-  const { colors, iconSize, scheme } = useTheme(appearance);
-  const disabledPrimary = primary && disabled && !loading;
-  const foreground = disabledPrimary
-    ? colors.muted
-    : primary
-      ? tokens.actionSurface[scheme].foreground
-      : colors.text;
+  const { colors, iconSize } = useTheme(appearance);
   const small = size === 'small';
+  const disabledPrimary = primary && disabled && !loading;
+  const foreground = disabledPrimary ? colors.muted : primary ? colors.onAccent : colors.text;
+  const background = disabledPrimary
+    ? colors.promptDisabledAction
+    : primary
+      ? colors.accent
+      : small
+        ? colors.promptAccessory
+        : colors.surface;
   const glyphSize = small ? iconSize.medium : iconSize.large;
   const press = useCircularButtonPressAnimation(disabled && !loading);
   return (
@@ -58,11 +60,9 @@ export function PhotoActionButton({
         style={[
           styles.button,
           small ? styles.smallFace : styles.large,
-          disabledPrimary && { backgroundColor: colors.promptDisabledAction },
-          !primary && { backgroundColor: small ? colors.promptAccessory : colors.surface },
+          { backgroundColor: background },
         ]}
       >
-        {primary && !disabledPrimary && <BlueActionSurface scheme={scheme} />}
         {loading ? (
           <CircularProgress
             progress={100}
@@ -70,6 +70,7 @@ export function PhotoActionButton({
             size={glyphSize}
             accessible={false}
             appearance={appearance}
+            color={primary ? foreground : undefined}
           />
         ) : (
           <Ionicons name={iconName} size={glyphSize} color={foreground} />

@@ -67,6 +67,7 @@ export function ImageGenerationView({
                   placeholder="Describe an image…"
                   submitLabel="Generate image"
                   suggestions={suggestions}
+                  alwaysShowSuggestions
                 />
               </Animated.View>
             </>

@@ -4,7 +4,6 @@ import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-re
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppText } from '@/components/AppText';
-import { BlueActionSurface } from '@/components/BlueActionSurface';
 import { CircularProgress } from '@/components/CircularProgress';
 import type { ModelStatus } from '@/components/ModelSheet';
 import { useCardPressAnimation } from '@/hooks/useCardPressAnimation';
@@ -20,8 +19,7 @@ type ModelSetupProps = {
 
 /** A compact setup action with separate download progress and preparation status. */
 export function ModelSetup({ model, status, disabled }: ModelSetupProps) {
-  const { scheme } = useTheme();
-  const { foreground } = tokens.actionSurface[scheme];
+  const { colors } = useTheme();
   const { animatedStyle, onPressIn, onPressOut } = useCardPressAnimation();
   const { preparing, loading, ready, onExit } = useModelSetup(model, status);
   const preparationExit = useMemo(
@@ -80,14 +78,18 @@ export function ModelSetup({ model, status, disabled }: ModelSetupProps) {
               : model.loadLabel
           }
           accessibilityState={{ disabled: !!blocked }}
-          style={[styles.action, blocked && styles.disabled, animatedStyle]}
+          style={[
+            styles.action,
+            { backgroundColor: colors.accent },
+            blocked && styles.disabled,
+            animatedStyle,
+          ]}
         >
-          <BlueActionSurface scheme={scheme} />
-          <AppText variant="taskLabel" style={{ color: foreground }}>
+          <AppText variant="taskLabel" style={{ color: colors.onAccent }}>
             {model.storedBytes === null ? 'Download' : model.loadLabel}
           </AppText>
           {model.downloadSizeLabel && (
-            <AppText variant="taskLabel" style={{ color: foreground }}>
+            <AppText variant="taskLabel" style={{ color: colors.onAccent }}>
               {model.downloadSizeLabel}
             </AppText>
           )}
@@ -97,7 +99,7 @@ export function ModelSetup({ model, status, disabled }: ModelSetupProps) {
   );
 }
 
-const { spacing, layout, opacity } = tokens;
+const { spacing, layout, opacity, radius } = tokens;
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const loadingEntrance = FadeIn.duration(tokens.motion.modelSetupTransitionDuration)
   .easing(Easing.out(Easing.cubic))
@@ -114,6 +116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   action: {
+    borderRadius: radius.pill,
     minHeight: layout.modelActionHeight,
     flexDirection: 'row',
     alignItems: 'center',

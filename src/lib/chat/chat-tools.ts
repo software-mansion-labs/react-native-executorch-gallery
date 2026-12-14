@@ -192,3 +192,14 @@ export const CHAT_GENERATION = {
   repetitionPenalty: 1.1,
   maxNewTokens: 2048,
 };
+
+// Added tokens for <think> and </think> in the LFM3 1.7B tokenizer.
+const lfm3ThinkingTokens = Int32Array.of(124901, 124902);
+
+export const LFM3_FAST_GENERATION = {
+  enableThinking: false,
+  constraints: () => {
+    'worklet';
+    return { bannedTokens: lfm3ThinkingTokens };
+  },
+} satisfies llm.LLMGenerationConfig;

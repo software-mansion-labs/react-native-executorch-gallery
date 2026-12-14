@@ -7,7 +7,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { BlueActionSurface } from '@/components/BlueActionSurface';
 import { tokens, useTheme } from '@/theme';
 
 /** A single press surface with two circular icon states and a sliding selection. */
@@ -24,8 +23,7 @@ export function IconToggle({
   renderIcon: (selected: boolean, color: string) => ReactNode;
   onChange: (value: boolean) => void;
 }) {
-  const { colors, scheme } = useTheme();
-  const { foreground } = tokens.actionSurface[scheme];
+  const { colors } = useTheme();
   const position = useSharedValue(value ? segmentWidth : 0);
   useEffect(() => {
     position.set(
@@ -53,12 +51,13 @@ export function IconToggle({
         ]}
         pointerEvents="none"
       >
-        <Animated.View pointerEvents="none" style={[styles.selection, selection]}>
-          <BlueActionSurface scheme={scheme} />
-        </Animated.View>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.selection, { backgroundColor: colors.toggleThumb }, selection]}
+        />
         {([false, true] as const).map((option) => (
           <View key={String(option)} style={styles.option}>
-            {renderIcon(option, value === option ? foreground : colors.muted)}
+            {renderIcon(option, value === option ? colors.text : colors.muted)}
           </View>
         ))}
       </View>
@@ -83,6 +82,7 @@ const styles = StyleSheet.create({
   },
   selection: {
     position: 'absolute',
+    borderRadius: radius.pill,
     left: spacing.xs + (segmentWidth - selectionSize) / 2,
     top: spacing.xs,
     width: selectionSize,

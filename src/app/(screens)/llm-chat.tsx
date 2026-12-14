@@ -6,7 +6,12 @@ import { ChatView } from '@/components/chat/ChatView';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { TaskScreen } from '@/components/TaskScreen';
 import { useModelControls, type ModelControls } from '@/hooks/useModelControls';
-import { CHAT_GENERATION, CHAT_MESSAGES, splitLfmResponse } from '@/lib/chat/chat-tools';
+import {
+  CHAT_GENERATION,
+  CHAT_MESSAGES,
+  LFM3_FAST_GENERATION,
+  splitLfmResponse,
+} from '@/lib/chat/chat-tools';
 import { useChatTools } from '@/hooks/chat/useChatTools';
 import { updateLastTurn, type ChatTurn } from '@/lib/chat/chat-presentation';
 
@@ -55,10 +60,11 @@ function ChatSession({ model, onNewChat }: { model: ModelControls; onNewChat: ()
           }))
         );
       };
-      // A late thinking tag or tool call can change which text belongs to the final answer.
-      const result = await session.sendMessage(question, thinking ? streamToken : undefined, {
-        enableThinking: thinking,
-      });
+      const result = await session.sendMessage(
+        question,
+        thinking ? streamToken : undefined,
+        thinking ? { enableThinking: true } : LFM3_FAST_GENERATION
+      );
       if (!mounted.current) return;
       if (result.finishReason === 'cancelled') {
         setTurns((items) => items.slice(0, -1));
