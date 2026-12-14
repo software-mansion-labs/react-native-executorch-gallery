@@ -221,6 +221,7 @@ export const tokens = {
     taskRowMinHeight: 64,
     photoMinHeight: 240,
     photoControlSize: 64,
+    taskHeroBottomInset: 96,
     speechActivitySize: 104,
     speechLevelGain: 10,
     inpaintingBrushSize: 28,
