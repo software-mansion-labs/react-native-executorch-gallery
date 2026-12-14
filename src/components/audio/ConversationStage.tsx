@@ -1,7 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 
-import { IconToggle } from '@/components/IconToggle';
+import { LabeledSwitch } from '@/components/LabeledSwitch';
 import { VoiceOrb } from '@/components/audio/VoiceOrb';
 import { AppText } from '@/components/AppText';
 import type { useVoiceConversation } from '@/hooks/audio/useVoiceConversation';
@@ -20,12 +19,10 @@ const labels = {
 
 export function ConversationStage({ conversation }: { conversation: Conversation }) {
   const { phase, matchVoice, setMatchVoice, start, stop, send, canSend } = conversation;
-  const { iconSize } = useTheme();
+  const { colors } = useTheme();
   const idle = phase === 'idle';
   const hint = idle
-    ? matchVoice
-      ? 'The voice is cloned from your first turn of a conversation.'
-      : 'Everything runs on this phone'
+    ? 'Ask a question and hear the answer, right on your device.'
     : phase === 'listening' && conversation.needsVoice
       ? 'Say a few sentences. I will answer in your voice'
       : canSend
@@ -52,22 +49,13 @@ export function ConversationStage({ conversation }: { conversation: Conversation
       </View>
       <View style={styles.controls}>
         {idle && (
-          <View style={styles.preference}>
-            <AppText variant="title">Answer in my voice</AppText>
-            <IconToggle
-              label="Answer in my voice"
-              value={matchVoice}
-              onChange={setMatchVoice}
-              renderIcon={(personal, color) => (
-                <Ionicons
-                  accessible={false}
-                  name={personal ? 'person-outline' : 'volume-high-outline'}
-                  size={iconSize.small}
-                  color={color}
-                />
-              )}
-            />
-          </View>
+          <LabeledSwitch
+            label="Answer in my voice"
+            value={matchVoice}
+            onChange={setMatchVoice}
+            colors={colors}
+            labelStyle={tokens.typography.title}
+          />
         )}
       </View>
     </View>
@@ -83,5 +71,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   controls: { height: layout.photoControlSize, justifyContent: 'center' },
-  preference: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

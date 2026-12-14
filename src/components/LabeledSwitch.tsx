@@ -1,27 +1,27 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
-import type { useWidgetAppearance } from '@/hooks/widget-builder/useWidgetAppearance';
-import { tokens } from '@/theme';
+import { tokens, type Theme } from '@/theme';
 
 /** A theme-colored switch with a sliding circular thumb and a full-row accessible touch target. */
-export function WidgetToggle({
+export function LabeledSwitch({
   label,
   value,
-  disabled,
+  disabled = false,
   onChange,
-  look,
+  colors,
+  labelStyle,
 }: {
   label: string;
   value: boolean;
-  disabled: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
-  look: ReturnType<typeof useWidgetAppearance>;
+  colors: Pick<Theme['colors'], 'accent' | 'background' | 'muted' | 'onAccent'>;
+  labelStyle?: StyleProp<TextStyle>;
 }) {
   const reducedMotion = useReducedMotion();
   const duration = reducedMotion ? 0 : tokens.motion.modelSetupTransitionDuration;
-  const { colors } = look;
   return (
     <Pressable
       accessibilityRole="switch"
@@ -31,7 +31,7 @@ export function WidgetToggle({
       onPress={() => onChange(!value)}
       style={styles.row}
     >
-      <AppText style={[look.text.body, styles.label]}>{label}</AppText>
+      <AppText style={[styles.label, labelStyle]}>{label}</AppText>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
     gap: spacing.lg,
   },
-  label: { flex: 1 },
+  label: { flexShrink: 1 },
   track: { width, height, borderRadius: radius.pill, borderWidth: borderWidth.thin },
   thumb: {
     position: 'absolute',

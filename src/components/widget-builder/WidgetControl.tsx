@@ -3,11 +3,11 @@ import Animated from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
 import { IconButton } from '@/components/IconButton';
+import { LabeledSwitch } from '@/components/LabeledSwitch';
 import { WidgetChecklist } from '@/components/widget-builder/WidgetChecklist';
 import { WidgetChoices } from '@/components/widget-builder/WidgetChoices';
 import { WidgetRating } from '@/components/widget-builder/WidgetRating';
 import { WidgetTimer } from '@/components/widget-builder/WidgetTimer';
-import { WidgetToggle } from '@/components/widget-builder/WidgetToggle';
 import { useWidgetAppearance } from '@/hooks/widget-builder/useWidgetAppearance';
 import type { WidgetValue, ChecklistItem } from '@/hooks/widget-builder/useWidgetValues';
 import type { AppControl, WidgetAppearance } from '@/lib/widget-builder/app-builder';
@@ -45,12 +45,13 @@ export function WidgetControl({
   return (
     <View style={styles.field}>
       {control.type === 'toggle' ? (
-        <WidgetToggle
+        <LabeledSwitch
           label={control.label}
           value={!!value}
           disabled={disabled}
           onChange={onChange}
-          look={look}
+          colors={colors}
+          labelStyle={[look.text.body, styles.toggleLabel]}
         />
       ) : (
         <>
@@ -170,6 +171,7 @@ export function WidgetControl({
 }
 const { spacing, radius, layout, typography, borderWidth } = tokens;
 const styles = StyleSheet.create({
+  toggleLabel: { flex: 1 },
   field: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center' },
   number: {
