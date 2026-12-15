@@ -147,6 +147,12 @@ export const TASK_SECTIONS: TaskSection[] = [
         keywords: 'synthesis speak Kokoro',
       },
       {
+        id: 'voice-cloning',
+        href: '/voice-cloning',
+        title: 'Voice cloning',
+        keywords: 'Reverb text to speech synthesis record microphone narrator',
+      },
+      {
         id: 'speech-to-text',
         href: '/speech-to-text',
         title: 'Speech to text',

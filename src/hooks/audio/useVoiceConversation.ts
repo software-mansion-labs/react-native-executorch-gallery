@@ -21,12 +21,11 @@ import { useSpeechPlayback } from '@/hooks/text-to-speech/useSpeechPlayback';
 import { useModelControls } from '@/hooks/useModelControls';
 import { useTaskState } from '@/hooks/useTaskState';
 import { CHAT_GENERATION, splitLfmResponse } from '@/lib/chat/chat-tools';
+import { REVERB as reverb, encodeVoice } from '@/lib/reverb';
 import { createVoiceTurn } from '@/lib/voice-turn';
 
 const whisper = models.speechToText.WHISPER.EN.TINY.DEFAULT;
 const chat = models.llm.LFM2_5_VL_450M.DEFAULT;
-// The Core ML voice encoder can crash inside BNNS while learning a voice on iOS.
-const reverb = models.textToSpeech.REVERB.XNNPACK_8DA8W;
 const sources = [
   whisper.modelPath,
   whisper.vadModel.modelPath,
@@ -169,15 +168,7 @@ export function useVoiceConversation() {
           if (!words) continue;
           setError(null);
           setPhase('cloning');
-          // Reverb retains its encoder until disposal. Keep only the voice codes
-          // when moving on to chat and synthesis.
-          const encoder = await createReverbTextToSpeech(speech.resource);
-          try {
-            if (signal.aborted) break;
-            voice = await encoder.encodeVoice(voiceReference(reference), words, 'en');
-          } finally {
-            encoder.dispose();
-          }
+          voice = await encodeVoice(speech.resource, voiceReference(reference), words, signal);
           if (signal.aborted) break;
         }
         setPhase('thinking');
