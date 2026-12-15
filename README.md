@@ -146,8 +146,13 @@ Draft pull requests skip CI; marking them ready starts the checks and builds.
 
 Library guides and API references: **[docs.swmansion.com/react-native-executorch](https://docs.swmansion.com/react-native-executorch/)**.
 
-## Created by Software Mansion
+## React Native ExecuTorch Gallery is created by Software Mansion AI Labs
 
-Since 2012, [Software Mansion](https://swmansion.com) has been building mobile and web apps, contributing to open-source software, and working on React Native as Core React Native Contributors. We can help you build your next AI product — [Hire us](https://swmansion.com/contact?utm_source=react-native-executorch-gallery&utm_medium=readme).
+<a href="https://ai.swmansion.com/?utm_source=react-native-executorch-gallery&utm_medium=readme">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/software-mansion/react-native-executorch/main/docs/static/img/swm_ai_labs_dark.svg">
+    <img src="https://raw.githubusercontent.com/software-mansion/react-native-executorch/main/docs/static/img/swm_ai_labs.svg" alt="Software Mansion AI Labs" width="122" height="80" align="left">
+  </picture>
+</a>
 
-[![swm](https://logo.swmansion.com/logo?color=white&variant=desktop&width=150&tag=react-native-executorch-gallery-github 'Software Mansion')](https://swmansion.com)
+We're an end-to-end AI development lab focused on local and hybrid AI. We build and fine-tune models, deploy them anywhere and turn them into agents that solve real business problems. [Hire us](https://ai.swmansion.com/?utm_source=react-native-executorch-gallery&utm_medium=readme#contact).
