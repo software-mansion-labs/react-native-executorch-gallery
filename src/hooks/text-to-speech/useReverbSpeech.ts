@@ -5,9 +5,13 @@ import { useSpeechPlayback } from '@/hooks/text-to-speech/useSpeechPlayback';
 import { useVoiceSample } from '@/hooks/text-to-speech/useVoiceSample';
 import { useModelControls } from '@/hooks/useModelControls';
 import { useTaskState } from '@/hooks/useTaskState';
-import { REVERB } from '@/lib/reverb';
+import { REVERB, WHISPER } from '@/lib/reverb';
 
-const sources = Object.values(REVERB.modelPaths);
+const sources = [
+  ...Object.values(REVERB.modelPaths),
+  WHISPER.modelPath,
+  WHISPER.vadModel.modelPath,
+];
 
 /**
  * Provides the Reverb text composer, sample controls and playback for one screen.
@@ -15,14 +19,21 @@ const sources = Object.values(REVERB.modelPaths);
  * recording a new voice never needs a second resident Reverb pipeline.
  */
 export function useReverbSpeech() {
-  const model = useModelControls(sources, { name: 'Reverb · English' });
+  const model = useModelControls(sources, { name: 'Reverb · Whisper Tiny · English' });
   const { resource, downloadProgress, downloadError } = useResourceDownload(REVERB, {
     preventLoad: !model.loaded,
   });
-  const status = { isReady: !!resource, resource, downloadProgress, error: downloadError };
+  const whisper = useResourceDownload(WHISPER, { preventLoad: !model.loaded });
+  const ready = !!resource && !!whisper.resource;
+  const status = {
+    isReady: ready,
+    resource: ready,
+    downloadProgress: (downloadProgress + whisper.downloadProgress) / 2,
+    error: downloadError ?? whisper.downloadError,
+  };
   const [input, setInput] = useTaskState('', model.revision);
   const [error, setError] = useTaskState<string | null>(null, model.revision);
-  const sample = useVoiceSample(resource, model.revision);
+  const sample = useVoiceSample(resource, whisper.resource, model.revision);
   const cancel = useRef<(() => void) | null>(null);
   const stop = useCallback(() => cancel.current?.(), []);
   const playback = useSpeechPlayback(stop, model.revision);

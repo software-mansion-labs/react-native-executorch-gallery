@@ -144,7 +144,7 @@ export const TASK_SECTIONS: TaskSection[] = [
         id: 'voice-cloning',
         href: '/voice-cloning',
         title: 'Voice cloning',
-        keywords: 'Reverb text to speech synthesis record microphone narrator',
+        keywords: 'Reverb Whisper text to speech synthesis record microphone',
       },
       {
         id: 'speech-to-text',

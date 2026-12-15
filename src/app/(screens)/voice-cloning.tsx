@@ -26,7 +26,7 @@ function VoiceCloningTask() {
             description={
               ready
                 ? 'Type a message or choose an example.'
-                : 'Read two sentences to clone your voice for this session.'
+                : 'Speak in English for 3–10 seconds to clone your voice for this session.'
             }
             input={input}
             onInputChange={setInput}

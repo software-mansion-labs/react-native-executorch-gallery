@@ -4,7 +4,7 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { AppText } from '@/components/AppText';
 import { PhotoActionButton } from '@/components/PhotoActionButton';
 import { SpeechActivityHalo } from '@/components/speech-to-text/SpeechActivityHalo';
-import { SAMPLE_TEXT, type useVoiceSample } from '@/hooks/text-to-speech/useVoiceSample';
+import type { useVoiceSample } from '@/hooks/text-to-speech/useVoiceSample';
 import { tokens, useTheme } from '@/theme';
 
 type Sample = ReturnType<typeof useVoiceSample>;
@@ -37,14 +37,18 @@ export function RecordAgain({ sample, disabled }: { sample: Sample; disabled: bo
 
 export function VoiceRecorder({ sample }: { sample: Sample }) {
   const { colors } = useTheme();
-  const { learning, isRecording, starting, voice, error } = sample;
-  const instruction = learning
-    ? 'Learning your voice…'
-    : starting
-      ? 'Starting microphone…'
-      : isRecording
-        ? `Tap stop when done · ${sample.remaining}s`
-        : 'Tap the mic, then read aloud';
+  const { phase, isRecording, starting, voice, error } = sample;
+  const processing = !!phase || starting;
+  const instruction =
+    phase === 'transcribing'
+      ? 'Transcribing…'
+      : phase === 'learning'
+        ? 'Learning your voice…'
+        : starting
+          ? 'Starting microphone…'
+          : isRecording
+            ? 'Tap stop when you’re done'
+            : 'Read this or say your own words';
   return (
     <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
       <View style={styles.main}>
@@ -57,7 +61,7 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
           {instruction}
         </AppText>
         <AppText variant="readAlong" style={styles.center}>
-          “{SAMPLE_TEXT}”
+          “On the way home, I heard music coming from the park. I stopped to listen for a while.”
         </AppText>
         <View style={styles.controls}>
           <View style={styles.record}>
@@ -66,8 +70,8 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
               primary={isRecording}
               iconName={isRecording ? 'stop' : 'mic-outline'}
               label={isRecording ? 'Stop recording' : 'Start recording'}
-              loading={learning || starting}
-              disabled={learning || starting}
+              loading={processing}
+              disabled={processing}
               onPress={isRecording ? sample.finish : sample.record}
             />
           </View>

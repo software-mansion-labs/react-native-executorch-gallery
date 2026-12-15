@@ -5,23 +5,23 @@ import { REVERB_SAMPLE_RATE as RATE, type ReverbVoice } from 'react-native-execu
 import { useAudioRecorder } from '@/hooks/audio/useAudioRecorder';
 import { useSpeechLevel } from '@/hooks/speech-to-text/useSpeechLevel';
 import { useTaskState } from '@/hooks/useTaskState';
-import { encodeVoice, type REVERB } from '@/lib/reverb';
+import { encodeVoice, transcribeSample, type REVERB, type WHISPER } from '@/lib/reverb';
 
-export const SAMPLE_TEXT =
-  'On the way home, I heard music coming from the park. I stopped to listen for a while.';
-export const SAMPLE_SECONDS = 10;
-const LIMIT = SAMPLE_SECONDS * RATE;
+const LIMIT = 10 * RATE;
 
 /**
- * Records the displayed phrase at Reverb's native rate and keeps a voice for this visit.
- * Takes the downloaded model and its revision. Returns the voice, recording
- * controls and countdown. Cancelling a retake preserves the previous voice.
+ * Records a short English sample and uses its Whisper transcript to learn a voice.
+ * Takes the two downloaded models and their revision. Returns the session voice,
+ * recording controls and processing phase. Cancelling a retake preserves the previous voice.
  */
-export function useVoiceSample(resource: typeof REVERB | undefined, revision: number) {
+export function useVoiceSample(
+  resource: typeof REVERB | undefined,
+  whisper: typeof WHISPER | undefined,
+  revision: number
+) {
   const [voice, setVoice] = useTaskState<ReverbVoice | undefined>(undefined, revision);
   const [retaking, setRetaking] = useTaskState(false, revision);
-  const [remaining, setRemaining] = useState(SAMPLE_SECONDS);
-  const [learning, setLearning] = useState(false);
+  const [phase, setPhase] = useState<'transcribing' | 'learning' | null>(null);
   const [error, setError] = useTaskState<string | null>(null, revision);
   const request = useRef<AbortController | null>(null);
   const recording = useRef<{ audio: Float32Array; length: number } | null>(null);
@@ -51,19 +51,26 @@ export function useVoiceSample(resource: typeof REVERB | undefined, revision: nu
 
   const finish = async () => {
     const sample = recording.current;
-    if (!sample || !resource || request.current) return;
+    if (!sample || !resource || !whisper || request.current) return;
     const pending = new AbortController();
     request.current = pending;
-    setLearning(true);
+    setPhase('transcribing');
     try {
       await stopRecording();
       if (pending.signal.aborted) return;
       const audio = sample.audio.slice(0, sample.length);
-      if (audio.length < RATE * 3 || !audio.some((value) => Math.abs(value) > 0.01)) {
-        setError('Try again and read both sentences aloud.');
+      if (audio.length < RATE * 3) {
+        setError('Speak for at least three seconds and try again.');
         return;
       }
-      const result = await encodeVoice(resource, audio, SAMPLE_TEXT, pending.signal);
+      const transcript = await transcribeSample(whisper, audio, pending.signal);
+      if (pending.signal.aborted) return;
+      if (!/[a-z0-9]/i.test(transcript)) {
+        setError('No speech detected. Try speaking closer to the microphone.');
+        return;
+      }
+      setPhase('learning');
+      const result = await encodeVoice(resource, audio, transcript, pending.signal);
       if (!result || pending.signal.aborted) return;
       setVoice(result);
       setRetaking(false);
@@ -71,14 +78,13 @@ export function useVoiceSample(resource: typeof REVERB | undefined, revision: nu
       if (!pending.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       request.current = null;
-      setLearning(false);
+      setPhase(null);
     }
   };
 
   const record = async () => {
-    if (!resource || recording.current || request.current) return;
+    if (!resource || !whisper || recording.current || request.current) return;
     setError(null);
-    setRemaining(SAMPLE_SECONDS);
     const sample = { audio: new Float32Array(LIMIT), length: 0 };
     recording.current = sample;
     try {
@@ -89,7 +95,6 @@ export function useVoiceSample(resource: typeof REVERB | undefined, revision: nu
           const part = samples.subarray(0, LIMIT - sample.length);
           sample.audio.set(part, sample.length);
           sample.length += part.length;
-          setRemaining(Math.ceil((LIMIT - sample.length) / RATE));
           if (sample.length === LIMIT) void finish();
         },
         RATE / 10
@@ -109,15 +114,14 @@ export function useVoiceSample(resource: typeof REVERB | undefined, revision: nu
   return {
     voice,
     visible: !voice || retaking,
-    busy: starting || isRecording || learning,
-    learning,
+    busy: starting || isRecording || !!phase,
+    phase,
     error,
     level,
     isRecording,
     starting,
     open,
     close,
-    remaining,
     record,
     finish,
     remove,
