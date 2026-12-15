@@ -19,7 +19,7 @@ const sources = [
  * recording a new voice never needs a second resident Reverb pipeline.
  */
 export function useReverbSpeech() {
-  const model = useModelControls(sources, { name: 'Reverb · Whisper Tiny · English' });
+  const model = useModelControls(sources, { name: 'Reverb · Whisper Tiny' });
   const { resource, downloadProgress, downloadError } = useResourceDownload(REVERB, {
     preventLoad: !model.loaded,
   });
