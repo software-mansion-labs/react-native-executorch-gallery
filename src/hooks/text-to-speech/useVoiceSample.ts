@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { REVERB_SAMPLE_RATE as RATE, type ReverbVoice } from 'react-native-executorch';
 
-import { useAudioRecorder } from '@/hooks/audio/useAudioRecorder';
+import { MicrophonePermissionError, useAudioRecorder } from '@/hooks/audio/useAudioRecorder';
 import { useSpeechLevel } from '@/hooks/speech-to-text/useSpeechLevel';
 import { useTaskState } from '@/hooks/useTaskState';
 import { encodeVoice, transcribeSample, type REVERB, type WHISPER } from '@/lib/reverb';
@@ -22,12 +22,15 @@ export function useVoiceSample(
   const [voice, setVoice] = useTaskState<ReverbVoice | undefined>(undefined, revision);
   const [retaking, setRetaking] = useTaskState(false, revision);
   const [phase, setPhase] = useState<'transcribing' | 'learning' | null>(null);
-  const [error, setError] = useTaskState<string | null>(null, revision);
+  const [hint, setHint] = useTaskState<string | null>(null, revision);
   const request = useRef<AbortController | null>(null);
   const recording = useRef<{ audio: Float32Array; length: number } | null>(null);
-  const { startRecording, stopRecording, isRecording, starting } = useAudioRecorder(() => {
-    recording.current = null;
-  }, setError);
+  const { startRecording, stopRecording, isRecording, starting } = useAudioRecorder(
+    () => {
+      recording.current = null;
+    },
+    () => setHint('Tap the mic to try again')
+  );
   const { level, updateLevel } = useSpeechLevel(isRecording);
 
   useEffect(() => {
@@ -60,13 +63,13 @@ export function useVoiceSample(
       if (pending.signal.aborted) return;
       const audio = sample.audio.slice(0, sample.length);
       if (audio.length < RATE * 3) {
-        setError('Speak for at least three seconds and try again.');
+        setHint('Speak for at least 3 seconds');
         return;
       }
       const transcript = await transcribeSample(whisper, audio, pending.signal);
       if (pending.signal.aborted) return;
       if (!/[a-z0-9]/i.test(transcript)) {
-        setError('No speech detected. Try speaking closer to the microphone.');
+        setHint('Try speaking closer to the mic');
         return;
       }
       setPhase('learning');
@@ -74,8 +77,8 @@ export function useVoiceSample(
       if (!result || pending.signal.aborted) return;
       setVoice(result);
       setRetaking(false);
-    } catch (cause) {
-      if (!pending.signal.aborted) setError(cause instanceof Error ? cause.message : String(cause));
+    } catch {
+      if (!pending.signal.aborted) setHint('Try recording your voice again');
     } finally {
       request.current = null;
       setPhase(null);
@@ -84,7 +87,7 @@ export function useVoiceSample(
 
   const record = async () => {
     if (!resource || !whisper || recording.current || request.current) return;
-    setError(null);
+    setHint(null);
     const sample = { audio: new Float32Array(LIMIT), length: 0 };
     recording.current = sample;
     try {
@@ -100,14 +103,19 @@ export function useVoiceSample(
         RATE / 10
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setHint(
+        cause instanceof MicrophonePermissionError
+          ? 'Allow mic access in Settings'
+          : 'Tap the mic to try again'
+      );
     }
   };
   const open = () => {
-    setError(null);
+    setHint(null);
     setRetaking(true);
   };
   const remove = () => {
+    setHint(null);
     setVoice(undefined);
     close();
   };
@@ -116,7 +124,7 @@ export function useVoiceSample(
     visible: !voice || retaking,
     busy: starting || isRecording || !!phase,
     phase,
-    error,
+    hint,
     level,
     isRecording,
     starting,

@@ -37,7 +37,7 @@ export function RecordAgain({ sample, disabled }: { sample: Sample; disabled: bo
 
 export function VoiceRecorder({ sample }: { sample: Sample }) {
   const { colors } = useTheme();
-  const { phase, isRecording, starting, voice, error } = sample;
+  const { phase, isRecording, starting, voice, hint } = sample;
   const processing = !!phase || starting;
   const instruction =
     phase === 'transcribing'
@@ -48,7 +48,7 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
           ? 'Starting microphone…'
           : isRecording
             ? 'Tap stop when you’re done'
-            : 'Read this or say your own words';
+            : (hint ?? 'Read this or say your own words');
   return (
     <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
       <View style={styles.main}>
@@ -56,30 +56,23 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
           accessibilityLiveRegion="polite"
           tone="muted"
           variant="title"
-          style={styles.center}
+          style={[styles.center, styles.instruction]}
         >
           {instruction}
         </AppText>
         <AppText variant="readAlong" style={styles.center}>
           “On the way home, I heard music coming from the park. I stopped to listen for a while.”
         </AppText>
-        <View style={styles.controls}>
-          <View style={styles.record}>
-            {isRecording && <SpeechActivityHalo level={sample.level} />}
-            <PhotoActionButton
-              primary={isRecording}
-              iconName={isRecording ? 'stop' : 'mic-outline'}
-              label={isRecording ? 'Stop recording' : 'Start recording'}
-              loading={processing}
-              disabled={processing}
-              onPress={isRecording ? sample.finish : sample.record}
-            />
-          </View>
-          {error && (
-            <AppText accessibilityRole="alert" style={[styles.center, { color: colors.danger }]}>
-              {error}
-            </AppText>
-          )}
+        <View style={styles.record}>
+          {isRecording && <SpeechActivityHalo level={sample.level} />}
+          <PhotoActionButton
+            primary={isRecording}
+            iconName={isRecording ? 'stop' : 'mic-outline'}
+            label={isRecording ? 'Stop recording' : 'Start recording'}
+            loading={processing}
+            disabled={processing}
+            onPress={isRecording ? sample.finish : sample.record}
+          />
         </View>
       </View>
       <View style={styles.actions}>
@@ -113,7 +106,7 @@ const styles = StyleSheet.create({
   screen: { flexGrow: 1, alignItems: 'center', gap: spacing.lg },
   main: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
   center: { textAlign: 'center', paddingHorizontal: spacing.lg },
-  controls: { alignItems: 'center', gap: spacing.sm },
+  instruction: { minHeight: tokens.typography.title.lineHeight * 2 },
   actions: {
     minHeight: layout.touchTarget,
     flexDirection: 'row',
