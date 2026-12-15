@@ -7,12 +7,13 @@ import {
   type KokoroTtsWord,
 } from 'react-native-executorch';
 
+import { createSpeechCompletion } from '@/lib/speech-completion';
 import { useTaskState } from '@/hooks/useTaskState';
 
 type Playback = {
   cancelled: boolean;
   source?: AudioBufferQueueSourceNode;
-  finish: () => void;
+  finish?: () => void;
 };
 
 type SpeechChunk = KokoroTtsChunk | ReverbTtsChunk;
@@ -58,7 +59,7 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
     current.cancelled = true;
     cancelSynthesis?.();
     releaseSource(current);
-    current.finish();
+    current.finish?.();
     setPlaying(false);
     setActiveWord(-1);
   }, [cancelSynthesis]);
@@ -72,11 +73,7 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
   ) => {
     if (activePlayback) return;
     if (!replaying) setRecording(null);
-    let resolveFinished = () => {};
-    const finished = new Promise<void>((resolve) => {
-      resolveFinished = resolve;
-    });
-    const current: Playback = { cancelled: false, finish: resolveFinished };
+    const current: Playback = { cancelled: false };
     activePlayback = current;
     operation.current = current;
     setText(input);
@@ -92,18 +89,12 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
       current.source = source;
       source.connect(context.destination);
       let started = false;
-      let streamDone = false;
-      let lastBufferId: string | null = null;
-      let endedBufferId: string | null = null;
+      const completion = createSpeechCompletion(context);
+      current.finish = completion.finish;
       const timedWords: KokoroTtsWord[] = [];
       const recordedChunks: KokoroTtsChunk[] = [];
-      const finishIfDone = () => {
-        if (streamDone && lastBufferId === endedBufferId) current.finish();
-      };
-      source.onbufferended = (event) => {
-        if (current.cancelled) return;
-        endedBufferId = event.bufferId ?? null;
-        finishIfDone();
+      source.onbufferended = ({ bufferId }) => {
+        if (!current.cancelled && bufferId != null) completion.ended(bufferId);
       };
       source.onpositionchangedInterval = 50;
       source.onpositionchanged = ({ value }) => {
@@ -116,7 +107,7 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
         if (!chunk.audio.length) continue;
         const buffer = context.createBuffer(1, chunk.audio.length, chunk.sampleRate);
         buffer.copyToChannel(chunk.audio as Float32Array<ArrayBuffer>, 0);
-        lastBufferId = source.enqueueBuffer(buffer);
+        completion.enqueue(source.enqueueBuffer(buffer), chunk.audio.length / chunk.sampleRate);
         if ('words' in chunk) {
           if (!replaying) recordedChunks.push(chunk);
           timedWords.push(...chunk.words);
@@ -128,12 +119,11 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
           setPlaying(true);
         }
       }
-      streamDone = true;
-      if (!replaying && !current.cancelled && recordedChunks.length) {
+      if (current.cancelled) return;
+      if (!replaying && recordedChunks.length) {
         setRecording({ text: input, chunks: recordedChunks });
       }
-      finishIfDone();
-      await finished;
+      await completion.wait();
     } catch (cause) {
       if (!current.cancelled) {
         cancelSynthesis?.();
