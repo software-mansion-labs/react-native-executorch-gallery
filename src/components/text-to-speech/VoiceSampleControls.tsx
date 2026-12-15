@@ -16,14 +16,21 @@ export function RecordAgain({ sample, disabled }: { sample: Sample; disabled: bo
       accessibilityRole="button"
       accessibilityLabel="Record again"
       disabled={disabled}
-      style={[styles.link, styles.retake, disabled && { opacity: tokens.opacity.disabled }]}
+      style={[styles.link, disabled && { opacity: tokens.opacity.disabled }]}
       onPress={() => {
         Keyboard.dismiss();
         sample.open();
       }}
     >
-      <Ionicons name="mic-outline" color={colors.accent} size={iconSize.small} />
-      <AppText tone="accent">Record again</AppText>
+      <View
+        style={[
+          styles.retake,
+          { backgroundColor: colors.promptSurface, borderColor: colors.promptBorder },
+        ]}
+      >
+        <Ionicons name="mic-outline" color={colors.text} size={iconSize.small} />
+        <AppText variant="settingsBody">Record again</AppText>
+      </View>
     </Pressable>
   );
 }
@@ -56,7 +63,7 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
           <View style={styles.record}>
             {isRecording && <SpeechActivityHalo level={sample.level} />}
             <PhotoActionButton
-              primary
+              primary={isRecording}
               iconName={isRecording ? 'stop' : 'mic-outline'}
               label={isRecording ? 'Stop recording' : 'Start recording'}
               loading={learning || starting}
@@ -79,7 +86,7 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
         )}
         {(voice || sample.busy) && (
           <Pressable accessibilityRole="button" style={styles.link} onPress={sample.close}>
-            <AppText tone="accent">Cancel</AppText>
+            <AppText>Cancel</AppText>
           </Pressable>
         )}
       </View>
@@ -89,8 +96,16 @@ export function VoiceRecorder({ sample }: { sample: Sample }) {
 
 const { spacing, layout } = tokens;
 const styles = StyleSheet.create({
-  retake: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: spacing.xs },
-  link: { minHeight: layout.touchTarget, justifyContent: 'center' },
+  retake: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: tokens.radius.pill,
+    borderWidth: tokens.borderWidth.hairline,
+  },
+  link: { alignSelf: 'center', minHeight: layout.touchTarget, justifyContent: 'center' },
   screen: { flexGrow: 1, alignItems: 'center', gap: spacing.lg },
   main: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
   center: { textAlign: 'center', paddingHorizontal: spacing.lg },
