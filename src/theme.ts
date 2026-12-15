@@ -63,7 +63,6 @@ export const tokens = {
     fadeMaskLocations: [0, 0.2, 0.45, 0.7, 1] as const,
   },
   camera: { chromeBlurIntensity: 60 },
-  logoGradient,
   rain: {
     drop: '#32FF72',
     distant: '#00983D',
@@ -222,7 +221,6 @@ export const tokens = {
     taskRowMinHeight: 64,
     photoMinHeight: 240,
     photoControlSize: 64,
-    conversationOrbSize: 324,
     speechActivitySize: 104,
     speechLevelGain: 10,
     inpaintingBrushSize: 28,

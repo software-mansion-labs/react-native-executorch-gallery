@@ -135,12 +135,6 @@ export const TASK_SECTIONS: TaskSection[] = [
     keywords: 'speech audio voice sound',
     data: [
       {
-        id: 'voice-conversation',
-        href: '/voice-conversation',
-        title: 'Voice conversation',
-        keywords: 'Reverb voice cloning chat assistant Whisper LFM2.5 VL 450M microphone VAD',
-      },
-      {
         id: 'text-to-speech',
         href: '/text-to-speech',
         title: 'Text to speech',
