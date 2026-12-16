@@ -48,7 +48,8 @@ export function PromptInput({
 }: PromptInputProps) {
   const { colors, iconSize } = useTheme();
   const input = useRef<TextInput>(null);
-  const sizing = usePromptInputSize(value);
+  const measuredText = value || placeholder;
+  const sizing = usePromptInputSize(measuredText);
   const inline = layoutMode === 'inline';
   const active = isGenerating ? !!onStop : canSubmit && !disabled;
   const press = useCircularButtonPressAnimation();
@@ -68,7 +69,7 @@ export function PromptInput({
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
       >
-        {value || ' '}
+        {measuredText || ' '}
       </Text>
       <TextInput
         ref={input}
