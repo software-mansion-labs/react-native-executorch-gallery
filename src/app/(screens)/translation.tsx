@@ -20,7 +20,7 @@ function TranslationTask() {
   const [error, setError] = useTaskState<string | null>(null, model.revision);
   const [busy, setBusy] = useState(false);
   const translator = useTranslator(MODEL, { preventLoad: !model.loaded });
-  const { name, suggestions } = languages[pair.sourceLanguage];
+  const { placeholder, suggestions } = languages[pair.sourceLanguage];
   const stopped = useRef(false);
   const { translateStop } = translator;
   useEffect(() => () => translateStop?.(), [translateStop]);
@@ -32,10 +32,7 @@ function TranslationTask() {
 
   const changePair = (next: LanguagePair) => {
     if (busy) return;
-    if (!input && result) {
-      if (next.sourceLanguage === pair.sourceLanguage) setInput(result.input);
-      if (next.sourceLanguage === pair.targetLanguage) setInput(result.text);
-    }
+    setInput('');
     setPair(next);
     setResult(null);
     setError(null);
@@ -87,7 +84,7 @@ function TranslationTask() {
         header={<LanguagePicker pair={pair} onChange={changePair} disabled={busy} />}
         title="Find the words"
         description="Translate between 10 European languages, even offline."
-        placeholder={`Write in ${name}…`}
+        placeholder={placeholder}
         submitLabel="Translate text"
         suggestions={suggestions}
         model={model}
