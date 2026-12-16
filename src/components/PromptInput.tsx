@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
@@ -164,6 +164,8 @@ const { spacing, layout, radius, typography, fontFamily, borderWidth, opacity } 
 const suggestionEntrance = FadeIn.duration(tokens.motion.photoRevealDuration).reduceMotion(
   ReduceMotion.System
 );
+// iOS multiline text sits slightly below the center of its line box.
+const inlineOffset = Platform.OS === 'ios' ? spacing.xxs : spacing.none;
 const styles = StyleSheet.create({
   root: { gap: spacing.sm, paddingBottom: spacing.sm },
   composer: {
@@ -179,15 +181,15 @@ const styles = StyleSheet.create({
   inlineTextSlot: {
     flex: 1,
     minWidth: 0,
-    paddingTop: spacing.sm - spacing.xxs,
-    paddingBottom: spacing.sm + spacing.xxs,
+    paddingTop: spacing.sm - inlineOffset,
+    paddingBottom: spacing.sm + inlineOffset,
   },
   inputText: {
     fontFamily,
     ...typography.promptInput,
     includeFontPadding: false,
   },
-  input: { padding: spacing.none, textAlignVertical: 'top' },
+  input: { padding: spacing.none, textAlignVertical: Platform.OS === 'android' ? 'center' : 'top' },
   measure: {
     position: 'absolute',
     top: spacing.sm,
