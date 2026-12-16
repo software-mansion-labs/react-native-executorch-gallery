@@ -91,6 +91,6 @@
     "lefthook@2.2.2": true,
     "react-native-enriched-markdown@1.1.1": true,
     "react-native-executorch@1.0.0": true,
-    "unrs-resolver@1.12.2": true
+    "unrs-resolver": false
   }
 }
