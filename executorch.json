@@ -1,4 +1,6 @@
 {
-  "source": "npm",
-  "version": "1.0.0"
+  "source": "git",
+  "ref": "main",
+  "repository": "https://github.com/software-mansion/react-native-executorch.git",
+  "commit": "bd6dc51109e2d8c7cb6168af05936e652adc7baa"
 }
