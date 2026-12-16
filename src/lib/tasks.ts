@@ -192,7 +192,8 @@ export const TASK_SECTIONS: TaskSection[] = [
         id: 'translation',
         href: '/translation',
         title: 'Translation',
-        keywords: 'language English German Opus MT',
+        keywords:
+          'language versorMT EU10 streaming English Polish Dutch French German Greek Italian Portuguese Romanian Spanish',
       },
     ],
   },

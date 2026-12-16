@@ -1,46 +1,62 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { models, useTranslator } from 'react-native-executorch';
 
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { TaskScreen } from '@/components/TaskScreen';
 import { TextTaskView, type TextTaskResult } from '@/components/TextTaskView';
+import { LanguagePicker } from '@/components/translation/LanguagePicker';
 import { useModelControls } from '@/hooks/useModelControls';
 import { useTaskState } from '@/hooks/useTaskState';
+import { languages, type LanguagePair } from '@/lib/translation';
 
-const MODEL = models.translation.OPUS_MT_EN_DE.DEFAULT;
-const suggestions = [
-  { label: 'Travel', prompt: 'Where is the nearest train station?' },
-  { label: 'Hello', prompt: 'Hello! It is lovely to meet you.' },
-];
+const MODEL = models.translation.VERSORMT_EU10.DEFAULT;
+const initialPair: LanguagePair = { sourceLanguage: 'en', targetLanguage: 'pl' };
 
 function TranslationTask() {
-  const model = useModelControls(MODEL.modelPath, { name: 'Opus-MT · English → German' });
+  const model = useModelControls(MODEL.modelPath, { name: 'versorMT-EU10' });
+  const [pair, setPair] = useTaskState(initialPair, model.revision);
   const [input, setInput] = useTaskState('', model.revision);
   const [result, setResult] = useTaskState<TextTaskResult | null>(null, model.revision);
   const [error, setError] = useTaskState<string | null>(null, model.revision);
   const [busy, setBusy] = useState(false);
   const translator = useTranslator(MODEL, { preventLoad: !model.loaded });
+  const [language, travel, hello] = languages[pair.sourceLanguage];
+  const stop = translator.translateStop;
+  useEffect(() => () => stop?.(), [stop]);
+
+  const changePair = (next: LanguagePair) => {
+    if (busy) return;
+    if (!input && result) {
+      if (next.sourceLanguage === pair.sourceLanguage) setInput(result.input);
+      if (next.sourceLanguage === pair.targetLanguage) setInput(result.text);
+    }
+    setPair(next);
+    setResult(null);
+    setError(null);
+  };
 
   const run = async () => {
-    if (!input.trim() || !model.loaded || !translator.isReady || !translator.translate) return;
+    const source = input.trim();
+    if (!source || !model.loaded || !translator.isReady || !translator.translate) return;
     if (busy || model.deleting) return;
     setBusy(true);
     setError(null);
+    setInput('');
+    setResult({ input: source, text: '' });
+    let streaming = true;
     try {
       const started = performance.now();
-      const output = await translator.translate(input.trim(), {
-        sourceLanguage: 'en',
-        targetLanguage: 'de',
+      const text = await translator.translate(source, pair, (token) => {
+        if (streaming)
+          setResult((current) => current && { ...current, text: current.text + token });
       });
-      setResult({
-        input: input.trim(),
-        text: output,
-        latency: Math.round(performance.now() - started),
-      });
-      setInput('');
+      setResult({ input: source, text, latency: Math.round(performance.now() - started) });
     } catch (cause) {
+      setInput(source);
+      setResult(null);
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
+      streaming = false;
       setBusy(false);
     }
   };
@@ -55,14 +71,18 @@ function TranslationTask() {
       scrollable={false}
     >
       <TextTaskView
+        header={<LanguagePicker pair={pair} onChange={changePair} disabled={busy} />}
         title="Find the words"
-        description="Translate English into German, wherever you are. No connection needed after download."
-        placeholder="Write in English…"
+        description="Translate between 10 European languages, even offline."
+        placeholder={`Write in ${language}…`}
         submitLabel="Translate text"
-        suggestions={suggestions}
+        suggestions={[
+          { label: 'Travel', prompt: travel },
+          { label: 'Hello', prompt: hello },
+        ]}
         model={model}
         status={translator}
-        task={{ input, setInput, result, busy, run }}
+        task={{ input, setInput, result, busy, run, stop }}
       />
     </TaskScreen>
   );

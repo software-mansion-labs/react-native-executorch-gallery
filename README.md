@@ -87,7 +87,7 @@ The app uses Expo SDK 58 and React Native 0.88, targeting iOS 17+ and Android 13
 
 ## Choosing the library version
 
-[`executorch.json`](executorch.json) records the selected source. The default is `react-native-executorch@1.0.0` from npm. Run `npm run deps:sync` to install the version recorded in the lockfile.
+[`executorch.json`](executorch.json) records the selected source. The gallery currently pins a commit from `main` for versorMT-EU10 translation. Run `npm run deps:sync` on a fresh checkout to build the pinned package and install dependencies. The translation demo requires a library version that includes versorMT-EU10.
 
 ```bash
 npm run deps:status                    # Show the selection and installed version

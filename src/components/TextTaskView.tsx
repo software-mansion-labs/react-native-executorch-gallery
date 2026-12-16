@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -13,10 +14,11 @@ import { useChatKeyboard } from '@/hooks/useChatKeyboard';
 import type { ModelControls } from '@/hooks/useModelControls';
 import { tokens } from '@/theme';
 
-export type TextTaskResult = { input: string; text: string; latency: number };
+export type TextTaskResult = { input: string; text: string; latency?: number };
 
 /** Shared text-task presentation with explicit model setup, editable examples and a readable result. */
 export function TextTaskView({
+  header,
   title,
   description,
   placeholder,
@@ -26,6 +28,7 @@ export function TextTaskView({
   status,
   task,
 }: {
+  header?: ReactNode;
   title: string;
   description: string;
   placeholder: string;
@@ -39,17 +42,19 @@ export function TextTaskView({
     result: TextTaskResult | null;
     busy: boolean;
     run: () => Promise<void>;
+    stop?: () => void;
   };
 }) {
   const { keyboardStyle, heroStyle } = useChatKeyboard();
   const ready = model.prepared && model.loaded && status.isReady && !model.deleting;
   return (
     <Animated.View style={[styles.root, keyboardStyle]}>
+      {ready && header}
       <PromptStage
         footer={
           ready ? (
             <>
-              {task.busy && (
+              {task.busy && !task.result?.text && (
                 <View style={styles.activity}>
                   <ThinkingIndicator accessibilityLabel="Processing text" />
                 </View>
@@ -61,6 +66,8 @@ export function TextTaskView({
                   Keyboard.dismiss();
                   void task.run();
                 }}
+                isGenerating={task.busy}
+                onStop={task.stop}
                 disabled={task.busy}
                 canSubmit={!!task.input.trim() && !task.busy}
                 placeholder={placeholder}
@@ -84,9 +91,11 @@ export function TextTaskView({
                     {task.result.input}
                   </AppText>
                   <AppText selectable>{task.result.text}</AppText>
-                  <AppText variant="secondary" tone="muted">
-                    {task.result.latency} ms · On device
-                  </AppText>
+                  {task.result.latency !== undefined && (
+                    <AppText variant="secondary" tone="muted">
+                      {task.result.latency} ms · On device
+                    </AppText>
+                  )}
                 </>
               )}
             </ScrollView>
