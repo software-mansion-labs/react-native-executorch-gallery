@@ -37,7 +37,13 @@ export function TextToSpeechView({
   playback,
   model,
   status,
+  canReplay = playback.canReplay,
+  title = 'Give your words a voice',
+  description = 'Hear natural speech and follow every word, right on your device.',
 }: {
+  canReplay?: boolean;
+  title?: string;
+  description?: string;
   input: string;
   onInputChange: (value: string) => void;
   onRun: () => Promise<void>;
@@ -85,7 +91,7 @@ export function TextToSpeechView({
                   stopLabel="Stop speaking"
                   suggestions={suggestions}
                   trailingAccessory={
-                    playback.canReplay ? (
+                    canReplay ? (
                       <IconButton
                         icon="refresh-outline"
                         accessibilityLabel="Replay speech"
@@ -126,8 +132,8 @@ export function TextToSpeechView({
             {!text && (
               <TaskHeroStage style={heroStyle} pointerEvents={ready ? 'none' : 'box-none'}>
                 <TaskHero
-                  title="Give your words a voice"
-                  description="Hear natural speech and follow every word, right on your device."
+                  title={title}
+                  description={description}
                   setup={<ModelSetup model={model} status={status} />}
                 />
               </TaskHeroStage>

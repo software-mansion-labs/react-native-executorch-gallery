@@ -50,6 +50,7 @@ Explore the categories below. Each demo links to its screen implementation.
 <summary><strong>Audio & speech</strong></summary>
 
 - [Text to speech](<src/app/(screens)/text-to-speech.tsx>)
+- [Voice cloning](<src/app/(screens)/voice-cloning.tsx>)
 - [Speech to text](<src/app/(screens)/speech-to-text.tsx>)
 - [Voice activity detection](<src/app/(screens)/voice-activity-detection.tsx>)
 

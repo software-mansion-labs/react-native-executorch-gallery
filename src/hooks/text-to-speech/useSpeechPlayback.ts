@@ -3,16 +3,20 @@ import { AudioContext, type AudioBufferQueueSourceNode } from 'react-native-audi
 import {
   KOKORO_SAMPLE_RATE,
   type KokoroTtsChunk,
+  type ReverbTtsChunk,
   type KokoroTtsWord,
 } from 'react-native-executorch';
 
+import { createSpeechCompletion } from '@/lib/speech-completion';
 import { useTaskState } from '@/hooks/useTaskState';
 
 type Playback = {
   cancelled: boolean;
   source?: AudioBufferQueueSourceNode;
-  finish: () => void;
+  finish?: () => void;
 };
+
+type SpeechChunk = KokoroTtsChunk | ReverbTtsChunk;
 
 type RecordedSpeech = { text: string; chunks: readonly KokoroTtsChunk[] };
 
@@ -33,10 +37,10 @@ function releaseSource(playback: Playback) {
 }
 
 /**
- * Plays Kokoro's streamed PCM and follows native playback position with its word timings.
+ * Plays streamed speech and follows native playback position when Kokoro supplies word timings.
  * Accepts the library's cancellation method and model revision; clears results on deletion
  * and stops queued audio and synthesis on unmount.
- * Retains the last fully generated speech in memory for replay without running the model.
+ * Retains the last Kokoro speech in memory for replay without running the model.
  * Returns the spoken text, current word, playback state, and stream/replay/stop controls.
  * Completion waits for both synthesis and the last enqueued buffer, including queue underruns.
  */
@@ -55,7 +59,7 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
     current.cancelled = true;
     cancelSynthesis?.();
     releaseSource(current);
-    current.finish();
+    current.finish?.();
     setPlaying(false);
     setActiveWord(-1);
   }, [cancelSynthesis]);
@@ -64,16 +68,12 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
 
   const playStream = async (
     input: string,
-    chunks: AsyncIterable<KokoroTtsChunk>,
+    chunks: AsyncIterable<SpeechChunk>,
     replaying: boolean
   ) => {
     if (activePlayback) return;
     if (!replaying) setRecording(null);
-    let resolveFinished = () => {};
-    const finished = new Promise<void>((resolve) => {
-      resolveFinished = resolve;
-    });
-    const current: Playback = { cancelled: false, finish: resolveFinished };
+    const current: Playback = { cancelled: false };
     activePlayback = current;
     operation.current = current;
     setText(input);
@@ -89,18 +89,12 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
       current.source = source;
       source.connect(context.destination);
       let started = false;
-      let streamDone = false;
-      let lastBufferId: string | null = null;
-      let endedBufferId: string | null = null;
+      const completion = createSpeechCompletion(context);
+      current.finish = completion.finish;
       const timedWords: KokoroTtsWord[] = [];
       const recordedChunks: KokoroTtsChunk[] = [];
-      const finishIfDone = () => {
-        if (streamDone && lastBufferId === endedBufferId) current.finish();
-      };
-      source.onbufferended = (event) => {
-        if (current.cancelled) return;
-        endedBufferId = event.bufferId ?? null;
-        finishIfDone();
+      source.onbufferended = ({ bufferId }) => {
+        if (!current.cancelled && bufferId != null) completion.ended(bufferId);
       };
       source.onpositionchangedInterval = 50;
       source.onpositionchanged = ({ value }) => {
@@ -111,24 +105,25 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
       for await (const chunk of chunks) {
         if (current.cancelled) break;
         if (!chunk.audio.length) continue;
-        if (!replaying) recordedChunks.push(chunk);
         const buffer = context.createBuffer(1, chunk.audio.length, chunk.sampleRate);
         buffer.copyToChannel(chunk.audio as Float32Array<ArrayBuffer>, 0);
-        lastBufferId = source.enqueueBuffer(buffer);
-        timedWords.push(...chunk.words);
-        setWords([...timedWords]);
+        completion.enqueue(source.enqueueBuffer(buffer), chunk.audio.length / chunk.sampleRate);
+        if ('words' in chunk) {
+          if (!replaying) recordedChunks.push(chunk);
+          timedWords.push(...chunk.words);
+          setWords([...timedWords]);
+        }
         if (!started) {
           started = true;
           source.start(0, 0);
           setPlaying(true);
         }
       }
-      streamDone = true;
-      if (!replaying && !current.cancelled && recordedChunks.length) {
+      if (current.cancelled) return;
+      if (!replaying && recordedChunks.length) {
         setRecording({ text: input, chunks: recordedChunks });
       }
-      finishIfDone();
-      await finished;
+      await completion.wait();
     } catch (cause) {
       if (!current.cancelled) {
         cancelSynthesis?.();
@@ -147,7 +142,7 @@ export function useSpeechPlayback(cancelSynthesis: (() => void) | undefined, rev
     }
   };
 
-  const play = (input: string, chunks: AsyncIterable<KokoroTtsChunk>) =>
+  const play = (input: string, chunks: AsyncIterable<SpeechChunk>) =>
     playStream(input, chunks, false);
   const replay = async () => {
     if (!recording) return;

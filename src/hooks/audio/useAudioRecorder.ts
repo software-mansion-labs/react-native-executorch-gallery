@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { AudioManager, AudioRecorder } from 'react-native-audio-api';
 
+export class MicrophonePermissionError extends Error {}
+
 /** Captures mono PCM using the archive's audio pipeline, stopping the microphone and consumer on blur or unmount. */
 export function useAudioRecorder(onStop: () => void, onError: (error: string) => void) {
   const [isRecording, setIsRecording] = useState(false);
@@ -63,7 +65,7 @@ export function useAudioRecorder(onStop: () => void, onError: (error: string) =>
       if (permission !== 'Granted') permission = await AudioManager.requestRecordingPermissions();
       if (request !== generation.current || !mounted.current) return;
       if (permission !== 'Granted')
-        throw new Error('Allow microphone access in Settings to record.');
+        throw new MicrophonePermissionError('Allow microphone access in Settings to record.');
       if (AppState.currentState === 'background') {
         await stopRecording();
         return;
