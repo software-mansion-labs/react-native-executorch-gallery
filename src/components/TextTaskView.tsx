@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AppText } from '@/components/AppText';
@@ -14,7 +14,46 @@ import { useChatKeyboard } from '@/hooks/useChatKeyboard';
 import type { ModelControls } from '@/hooks/useModelControls';
 import { tokens } from '@/theme';
 
-export type TextTaskResult = { input: string; text: string; latency?: number };
+export type TextTaskResult = { input: string; text: string; latency?: number; stopped?: boolean };
+
+const previewLines = 3;
+
+function OriginalText({ text, onToggle }: { text: string; onToggle: (expanded: boolean) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const [long, setLong] = useState(false);
+  return (
+    <View>
+      <AppText
+        variant="secondary"
+        style={styles.measure}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        numberOfLines={previewLines + 1}
+        onTextLayout={({ nativeEvent }) => setLong(nativeEvent.lines.length > previewLines)}
+      >
+        {text}
+      </AppText>
+      <AppText variant="secondary" tone="muted" numberOfLines={expanded ? undefined : previewLines}>
+        {text}
+      </AppText>
+      {long && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          style={styles.toggle}
+          onPress={() => {
+            onToggle(!expanded);
+            setExpanded(!expanded);
+          }}
+        >
+          <AppText variant="secondary">{expanded ? 'Show less' : 'Show more'}</AppText>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 
 /** Shared text-task presentation with explicit model setup, editable examples and a readable result. */
 export function TextTaskView({
@@ -46,6 +85,8 @@ export function TextTaskView({
   };
 }) {
   const { keyboardStyle, heroStyle } = useChatKeyboard();
+  const scroll = useRef<ScrollView>(null);
+  const followOutput = useRef(false);
   const ready = model.prepared && model.loaded && status.isReady && !model.deleting;
   return (
     <Animated.View style={[styles.root, keyboardStyle]}>
@@ -63,6 +104,7 @@ export function TextTaskView({
                 value={task.input}
                 onChangeText={task.setInput}
                 onSubmit={() => {
+                  followOutput.current = true;
                   Keyboard.dismiss();
                   void task.run();
                 }}
@@ -81,19 +123,31 @@ export function TextTaskView({
         {(contentInset) => (
           <>
             <ScrollView
+              ref={scroll}
+              onScrollBeginDrag={() => {
+                followOutput.current = false;
+              }}
+              onContentSizeChange={() => {
+                if (followOutput.current && task.result)
+                  scroll.current?.scrollToEnd({ animated: false });
+              }}
               style={styles.content}
               contentContainerStyle={[styles.result, contentInset]}
               keyboardDismissMode="interactive"
             >
               {task.result && (
                 <>
-                  <AppText variant="secondary" tone="muted">
-                    {task.result.input}
-                  </AppText>
+                  <OriginalText
+                    key={task.result.input}
+                    text={task.result.input}
+                    onToggle={(expanded) => {
+                      followOutput.current = !expanded && task.busy;
+                    }}
+                  />
                   <AppText selectable>{task.result.text}</AppText>
                   {task.result.latency !== undefined && (
                     <AppText variant="secondary" tone="muted">
-                      {task.result.latency} ms · On device
+                      {task.result.stopped ? 'Stopped' : `${task.result.latency} ms`}
                     </AppText>
                   )}
                 </>
@@ -121,5 +175,11 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { flex: 1 },
   result: { flexGrow: 1, justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.xl },
+  measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
+  toggle: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: tokens.layout.touchTarget,
+  },
   activity: { alignItems: 'center' },
 });

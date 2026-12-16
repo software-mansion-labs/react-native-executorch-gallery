@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { models, useTranslator } from 'react-native-executorch';
 
 import { ScreenWrapper } from '@/components/ScreenWrapper';
@@ -20,9 +20,15 @@ function TranslationTask() {
   const [error, setError] = useTaskState<string | null>(null, model.revision);
   const [busy, setBusy] = useState(false);
   const translator = useTranslator(MODEL, { preventLoad: !model.loaded });
-  const [language, travel, hello] = languages[pair.sourceLanguage];
-  const stop = translator.translateStop;
-  useEffect(() => () => stop?.(), [stop]);
+  const { name, suggestions } = languages[pair.sourceLanguage];
+  const stopped = useRef(false);
+  const { translateStop } = translator;
+  useEffect(() => () => translateStop?.(), [translateStop]);
+
+  const stop = () => {
+    stopped.current = true;
+    translateStop?.();
+  };
 
   const changePair = (next: LanguagePair) => {
     if (busy) return;
@@ -39,6 +45,7 @@ function TranslationTask() {
     const source = input.trim();
     if (!source || !model.loaded || !translator.isReady || !translator.translate) return;
     if (busy || model.deleting) return;
+    stopped.current = false;
     setBusy(true);
     setError(null);
     setInput('');
@@ -50,7 +57,13 @@ function TranslationTask() {
         if (streaming)
           setResult((current) => current && { ...current, text: current.text + token });
       });
-      setResult({ input: source, text, latency: Math.round(performance.now() - started) });
+      if (stopped.current) setInput(source);
+      setResult({
+        input: source,
+        text,
+        stopped: stopped.current,
+        latency: Math.round(performance.now() - started),
+      });
     } catch (cause) {
       setInput(source);
       setResult(null);
@@ -74,12 +87,9 @@ function TranslationTask() {
         header={<LanguagePicker pair={pair} onChange={changePair} disabled={busy} />}
         title="Find the words"
         description="Translate between 10 European languages, even offline."
-        placeholder={`Write in ${language}…`}
+        placeholder={`Write in ${name}…`}
         submitLabel="Translate text"
-        suggestions={[
-          { label: 'Travel', prompt: travel },
-          { label: 'Hello', prompt: hello },
-        ]}
+        suggestions={suggestions}
         model={model}
         status={translator}
         task={{ input, setInput, result, busy, run, stop }}

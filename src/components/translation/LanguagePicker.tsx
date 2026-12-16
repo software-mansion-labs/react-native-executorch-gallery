@@ -24,7 +24,7 @@ export function LanguagePicker({
   const { sourceLanguage, targetLanguage } = pair;
   const swap = () => onChange({ sourceLanguage: targetLanguage, targetLanguage: sourceLanguage });
   const button = (key: keyof LanguagePair) => {
-    const name = languages[pair[key]][0];
+    const name = languages[pair[key]].name;
     return (
       <Pressable
         accessibilityRole="button"
@@ -41,7 +41,6 @@ export function LanguagePicker({
         ]}
       >
         <AppText variant="secondary">{name}</AppText>
-        <Ionicons name="chevron-down" size={iconSize.small} color={colors.muted} />
       </Pressable>
     );
   };
@@ -75,7 +74,7 @@ export function LanguagePicker({
                 else onChange({ ...pair, [side]: code });
               }}
             >
-              <AppText>{languages[code][0]}</AppText>
+              <AppText>{languages[code].name}</AppText>
               {selected && <Ionicons name="checkmark" size={iconSize.medium} color={colors.text} />}
             </Pressable>
           );
@@ -94,7 +93,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
     borderRadius: radius.pill,
     borderWidth: borderWidth.hairline,
   },
