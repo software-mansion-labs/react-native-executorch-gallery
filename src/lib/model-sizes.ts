@@ -58,6 +58,8 @@ export const MODEL_DOWNLOAD_BYTES: Record<string, number> = {
   'yolo26_seg_n_384_xnnpack_fp32.pte': 11_112_448,
   'yolo26_seg_n_384_coreml_fp16.pte': 6_393_371,
   'yolo26_seg_n_384_vulkan_fp16.pte': 5_651_072,
+  'selfie_segmentation_coreml_fp16.pte': 614_993,
+  'selfie_segmentation_xnnpack_fp32.pte': 497_924,
   'deeplab_v3_resnet50_coreml_fp16.pte': 79_613_357,
   'deeplab_v3_resnet50_xnnpack_int8.pte': 42_379_092,
   'deeplab_v3_resnet50_xnnpack_fp32.pte': 158_505_428,
