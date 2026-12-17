@@ -181,5 +181,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: tokens.layout.touchTarget,
   },
-  activity: { alignItems: 'center' },
+  activity: { alignSelf: 'center' },
 });
